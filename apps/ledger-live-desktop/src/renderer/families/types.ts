@@ -21,6 +21,7 @@ import {
   MessageProperties,
   AccountLike,
 } from "@ledgerhq/types-live";
+import type { ModularDrawerAddAccountFlowManagerProps } from "LLD/features/AddAccountDrawer/ModularDrawerAddAccountFlowManager";
 // FIXME: ideally we need to have <A,T,TS> parametric version of StepProps
 import { StepProps as SendStepProps } from "../modals/Send/types";
 import { StepProps as ReceiveStepProps } from "../modals/Receive/Body";
@@ -344,6 +345,11 @@ export type LLDCoinFamily<
   StepSummaryNetworkFeesRow?: React.ComponentType<SummaryNetworkFeesRowProps>;
 
   /**
+   * Allow to overwrite recipient step in Send modal
+   */
+  StepRecipient?: React.ComponentType<SendStepProps>;
+
+  /**
    * Allow to add specific component in Send modal below the recipient address
    */
   StepRecipientCustomAlert?: React.ComponentType<{ status: TS }>;
@@ -385,6 +391,16 @@ export type LLDCoinFamily<
     explorerView: ExplorerView | null | undefined,
     operation: Operation,
   ) => string | null | undefined;
+
+  /**
+   * Component allowing to fully customize the add account flow in the drawer
+   */
+  ModularDrawerAddAccountFlowManager?: React.ComponentType<ModularDrawerAddAccountFlowManagerProps>;
+
+  /**
+   * Component allowing to add metadata cell to list of transactions
+   */
+  CustomMetadataCell?: React.ComponentType<{ operation: O }>;
 
   message?: {
     getMessageProperties: (message: AnyMessage) => Promise<MessageProperties | null>;

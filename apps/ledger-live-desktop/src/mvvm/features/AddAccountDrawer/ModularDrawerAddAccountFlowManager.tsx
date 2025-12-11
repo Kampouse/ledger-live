@@ -22,15 +22,17 @@ import { useAddAccountFlowNavigation } from "./useAddAccountFlowNavigation";
 import { useDispatch } from "LLD/hooks/redux";
 import { setFlowValue } from "~/renderer/reducers/modularDrawer";
 import { ADD_ACCOUNT_FLOW_NAME } from "./analytics/addAccount.types";
+import { getLLDCoinFamily } from "~/renderer/families";
+import { getGradientColor } from "./utils/getGradientColor";
 
-const ANALYTICS_PROPERTY_FLOW = "Modular Add Account Flow";
+export const ANALYTICS_PROPERTY_FLOW = "Modular Add Account Flow";
 
 export type ModularDrawerAddAccountFlowManagerProps = {
   currency: CryptoOrTokenCurrency;
   onAccountSelected?: (account: Account | TokenAccount, parentAccount?: Account) => void;
 };
 
-const Title = styled(Text)`
+export const Title = styled(Text)`
   font-size: 24px;
   font-weight: 600;
   color: var(--palette-text-shade100);
@@ -45,6 +47,11 @@ const StepContainer = styled(Flex)`
   height: 100%;
   width: 100%;
 `;
+
+export const STEPS_WITH_GRADIENT = [
+  MODULAR_DRAWER_ADD_ACCOUNT_STEP.ACCOUNTS_WARNING,
+  MODULAR_DRAWER_ADD_ACCOUNT_STEP.ACCOUNTS_ADDED,
+] as const;
 
 const ModularDrawerAddAccountFlowManager = ({
   currency,
@@ -88,6 +95,18 @@ const ModularDrawerAddAccountFlowManager = ({
   );
 
   const dispatch = useDispatch();
+
+  const specific = getLLDCoinFamily(cryptoCurrency.family);
+  const CustomModularDrawerAddAccountFlowManager = specific?.ModularDrawerAddAccountFlowManager;
+
+  if (CustomModularDrawerAddAccountFlowManager) {
+    return (
+      <CustomModularDrawerAddAccountFlowManager
+        currency={currency}
+        onAccountSelected={onAccountSelected}
+      />
+    );
+  }
 
   const renderStepContent = (step: ModularDrawerAddAccountStep) => {
     switch (step) {
@@ -197,7 +216,9 @@ const ModularDrawerAddAccountFlowManager = ({
     >
       <HeaderGradient
         currentStep={currentStep}
+        stepsWithGradient={STEPS_WITH_GRADIENT}
         warningReason={warningReason}
+        getGradientColor={getGradientColor}
         data-test-id="header-gradient"
       />
       {navigateBack && <BackButtonArrow onBackClick={navigateBack} />}
