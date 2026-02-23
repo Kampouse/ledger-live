@@ -39,6 +39,7 @@ export class SwapPage extends AppPage {
   private insufficientFundsBuyButton = "insufficient-funds-buy-button";
   private insufficientFundsWarning = "insufficient-funds-warning";
   private executeButtonDisabled = "execute-button-disabled";
+  private shareYourFeedbackLink = "share-your-feedback-link";
 
   // Exchange Drawer Components
   readonly swapId = this.page.getByTestId("swap-id");
@@ -89,6 +90,11 @@ export class SwapPage extends AppPage {
   @step("Click Continue button")
   async clickContinueButton() {
     await this.continueBtn.click();
+  }
+
+  @step("Verify Continue button is visible")
+  async verifyContinueButtonVisible() {
+    await expect(this.continueBtn).toBeVisible();
   }
 
   @step("Check quotes container infos")
@@ -450,16 +456,34 @@ export class SwapPage extends AppPage {
     expect(errorSpan).toMatch(message);
   }
 
-  @step("Verify swap CTA banner displayed")
-  async checkCtaBanner(electronApp: ElectronApplication) {
+  @step("Verify banner $2 is $1")
+  async checkBannerVisibility(
+    electronApp: ElectronApplication,
+    shouldBeVisible: boolean,
+    testId: string,
+  ) {
     const [, webview] = electronApp.windows();
-    await expect(webview.getByTestId(`insufficient-funds-warning`)).toBeVisible();
+    const banner = webview.getByTestId(testId);
+    if (shouldBeVisible) {
+      await expect(banner).toBeVisible();
+    } else {
+      await expect(banner).toHaveCount(0);
+    }
   }
 
   @step("verify quotes are displayed")
   async checkQuotes(electronApp: ElectronApplication) {
     const [, webview] = electronApp.windows();
     await expect(webview.getByTestId(this.numberOfQuotes)).toBeVisible();
+  }
+
+  @step("Click share your feedback footer link")
+  async clickFooterShareYourFeedbackLink(electronApp: ElectronApplication) {
+    const [, webview] = electronApp.windows();
+
+    const shareYourFeedbackLink = webview.getByTestId(this.shareYourFeedbackLink);
+    await expect(shareYourFeedbackLink).toBeVisible();
+    await shareYourFeedbackLink.click();
   }
 
   @step("Go and wait for Swap app to be ready")

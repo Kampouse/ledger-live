@@ -61,6 +61,7 @@ async function beforeAllFunction(options: ApplicationOptions) {
         },
       },
     },
+    cliCommands: options.cliCommands,
     cliCommandsOnApp: options.cliCommandsOnApp,
   });
   await app.portfolio.waitForPortfolioPageToLoad();
@@ -537,6 +538,47 @@ export function runSwapCheckProvider(
         return;
       }
       await app.swapLiveApp.verifyLiveAppTitle(provider.uiName.toLowerCase());
+    });
+  });
+}
+
+export function runSwapMultiStepProviderFlowTest(
+  fromAccount: Account,
+  toAccount: Account,
+  provider: Provider,
+  tags: string[],
+  tmsLinks?: string[],
+) {
+  describe("Swap - Multi-step provider flow", () => {
+    beforeAll(async () => {
+      await app.speculos.setExchangeDependencies(fromAccount, toAccount);
+      await beforeAllFunction({
+        userdata: "skip-onboarding",
+        speculosApp: AppInfos.EXCHANGE,
+        cliCommandsOnApp: [
+          {
+            app: fromAccount.currency.speculosApp,
+            cmd: liveDataWithAddressCommand(fromAccount),
+          },
+          {
+            app: toAccount.currency.speculosApp,
+            cmd: liveDataWithAddressCommand(toAccount),
+          },
+        ],
+      });
+    });
+
+    tmsLinks?.forEach(tmsLink => $TmsLink(tmsLink));
+    tags.forEach(tag => $Tag(tag));
+    it(`Swap multi-step transaction approval (${provider.uiName})`, async () => {
+      const minAmount = "1";
+
+      await performSwapUntilQuoteSelectionStep(fromAccount, toAccount, minAmount, true);
+      await app.swapLiveApp.selectSpecificProvider(provider.uiName);
+      await app.common.disableSynchronizationForiOS();
+      await app.swapLiveApp.tapExecuteSwap();
+      await app.swapLiveApp.checkElementsPresenceOnMultiStepSwapApproval();
+      await app.swapLiveApp.tapSwapOnMultiStepApproval();
     });
   });
 }

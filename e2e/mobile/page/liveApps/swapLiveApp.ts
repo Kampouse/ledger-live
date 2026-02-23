@@ -16,6 +16,8 @@ export default class SwapLiveAppPage {
   quotesButtonDisabled = "mobile-get-quotes-button-disabled";
   numberOfQuotes = "number-of-quotes";
   quotesCountDown = "quotes-countdown";
+  networkFeesInfoIcon = "quoteCardTestId-networkFees-infoIcon";
+  rateInfoIcon = "QuoteCard-rate-infoIcon";
   quoteCardProviderName = "compact-quote-card-provider-";
   executeSwapButton = "execute-button";
   executeSwapButtonStepApproval = "execute-swap-button-step-approval";
@@ -145,6 +147,22 @@ export default class SwapLiveAppPage {
     await waitWebElementByTestId(this.executeSwapButtonStepApproval);
     await waitForWebElementToBeEnabled(this.executeSwapButtonStepApproval);
     await tapWebElementByTestId(this.executeSwapButtonStepApproval);
+  }
+
+  @Step("Check elements presence on multi-step swap approval step")
+  async checkElementsPresenceOnMultiStepSwapApproval() {
+    await waitWebElementByTestId(this.quotesCountDown);
+    await detoxExpect(getWebElementByTestId(this.quotesCountDown)).toExist();
+    await waitWebElementByTestId(this.executeSwapButtonStepApproval);
+    await detoxExpect(getWebElementByTestId(this.executeSwapButtonStepApproval)).toExist();
+  }
+
+  @Step("Tap swap button on multi-step approval step")
+  async tapSwapOnMultiStepApproval() {
+    await waitWebElementByTestId(this.executeSwapButtonStepApproval);
+    await waitForWebElementToBeEnabled(this.executeSwapButtonStepApproval);
+    const button = getWebElementByTestId(this.executeSwapButtonStepApproval);
+    await button.runScript((el: HTMLElement) => el.click());
   }
 
   @Step("Get minimum amount for swap")
