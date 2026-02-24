@@ -9,9 +9,9 @@ import { updateRecentAddresses } from "@ledgerhq/live-wallet/store";
 import type { RecentAddressesState } from "@ledgerhq/types-live";
 import { BigNumber } from "bignumber.js";
 import { Application } from "tests/page";
-import { FEE_PRESETS } from "tests/common/newSendFlow/types";
+import { StellarMemoType } from "tests/page/modal/new.send.modal";
 
-import { StellarMemoType } from "tests/page/modal/newSendFlow.page";
+const FEE_PRESETS = ["slow", "medium", "fast"] as const;
 
 // Test addresses per family (using abandon seed addresses for safety)
 const TEST_ADDRESSES = {

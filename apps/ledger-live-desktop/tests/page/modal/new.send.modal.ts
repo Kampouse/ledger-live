@@ -1,18 +1,19 @@
 import { expect } from "@playwright/test";
-import { FeePreset } from "tests/common/newSendFlow/types";
 import { step } from "tests/misc/reporters/step";
-import { Component } from "tests/page/abstractClasses";
+import { Modal } from "../../component/modal.component";
 
 export type StellarMemoType = "NO_MEMO" | "MEMO_TEXT" | "MEMO_ID" | "MEMO_HASH" | "MEMO_RETURN";
 
-export class NewSendFlowPage extends Component {
+type FeePreset = "slow" | "medium" | "fast";
+
+export class NewSendModal extends Modal {
   // ========== Dialog container ==========
   readonly dialog = this.page.getByRole("dialog");
 
   // ========== Header elements ==========
   readonly headerTitle = this.dialog.getByTestId("send-dialog-header");
   readonly backButton = this.headerTitle.getByRole("button", { name: "Go back" });
-  readonly closeButton = this.headerTitle.getByRole("button", { name: "Close" });
+  override readonly closeButton = this.headerTitle.getByRole("button", { name: "Close" });
 
   readonly recipientInput = this.dialog.getByTestId("send-recipient-input");
   readonly editRecipientButton = this.dialog.getByTestId("send-edit-recipient-button");
@@ -76,11 +77,6 @@ export class NewSendFlowPage extends Component {
     await this.dialog.waitFor({ state: "visible", timeout: 15000 });
     // Wait for animations
     await this.page.waitForTimeout(500);
-  }
-
-  @step("Close dialog")
-  async close() {
-    await this.closeButton.click();
   }
 
   @step("Click back button")
@@ -268,7 +264,9 @@ export class NewSendFlowPage extends Component {
     // The button has loading={reviewLoading} which is true when bridgePending && shouldPrepare
     const start = Date.now();
     while (Date.now() - start < timeout) {
-      const isLoading = await this.reviewButton.getAttribute("data-loading").catch(() => null);
+      const isLoading = await this.reviewButton
+        .evaluate(el => (el as HTMLElement).dataset.loading ?? null)
+        .catch(() => null);
       const isDisabled = await this.reviewButton.isDisabled().catch(() => true);
 
       // If button is visible and not in a loading state, bridge is ready
@@ -412,11 +410,17 @@ export class NewSendFlowPage extends Component {
   // ========== SIGNATURE STEP METHODS ==========
 
   readonly deviceActionLoader = this.page.getByTestId("device-action-loader");
+  readonly signaturePrompt = this.page.getByTestId("send-signature-prompt");
 
   @step("Wait for signature screen and device action loader")
   async waitForSignature() {
-    // Wait for device action loader to appear - this means we're in signature step
-    await this.deviceActionLoader.waitFor({ state: "visible" });
+    // DeviceAction can show either the loader (when connecting) or directly the
+    // "confirm on device" screen (send-signature-prompt) when device is already ready.
+    const timeout = 120000;
+    await Promise.any([
+      this.deviceActionLoader.waitFor({ state: "visible", timeout }),
+      this.signaturePrompt.waitFor({ state: "visible", timeout }),
+    ]);
   }
 
   // ========== CONFIRMATION STEP METHODS ==========
@@ -432,8 +436,10 @@ export class NewSendFlowPage extends Component {
     const start = Date.now();
 
     while (Date.now() - start < timeout) {
-      const isSignatureLoaderVisible = await this.deviceActionLoader.isVisible().catch(() => false);
-      if (isSignatureLoaderVisible) {
+      const isSignatureStepVisible =
+        (await this.deviceActionLoader.isVisible().catch(() => false)) ||
+        (await this.signaturePrompt.isVisible().catch(() => false));
+      if (isSignatureStepVisible) {
         return;
       }
 

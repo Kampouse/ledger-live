@@ -116,16 +116,22 @@ const getTransactionStatus = (account, transaction) => {
 };
 
 const prepareTransaction = async (_a, t) => {
-  const feesStrategy = (t as unknown as { feesStrategy?: string }).feesStrategy;
-  const gasPriceByStrategy: Record<string, BigNumber> = {
-    slow: new BigNumber(20000000000), // 20 gwei
-    medium: new BigNumber(30000000000), // 30 gwei
-    fast: new BigNumber(50000000000), // 50 gwei
-  };
-
-  const gasPrice = feesStrategy
-    ? gasPriceByStrategy[feesStrategy] ?? new BigNumber(30000000000)
-    : new BigNumber(30000000000);
+  const strategy: string | undefined = t?.feesStrategy;
+  let gasPrice: BigNumber;
+  switch (strategy) {
+    case "slow":
+      gasPrice = new BigNumber(20000000000); // 20 gwei
+      break;
+    case "medium":
+      gasPrice = new BigNumber(30000000000); // 30 gwei
+      break;
+    case "fast":
+      gasPrice = new BigNumber(50000000000); // 50 gwei
+      break;
+    default:
+      gasPrice = new BigNumber(30000000000); // 30 gwei
+      break;
+  }
   const typedTransaction = getTypedTransaction(t, {
     gasPrice,
     maxFeePerGas: gasPrice,
