@@ -1,12 +1,5 @@
 # @ledgerhq/swift-bridge-hw-app-eth
 
-## 1.3.5
-
-### Patch Changes
-
-- Updated dependencies []:
-  - @ledgerhq/hw-app-eth@7.4.1
-
 ## 1.3.5-next.0
 
 ### Patch Changes
