@@ -130,6 +130,12 @@ const buildTransaction = async (account: CeloAccount, transaction: Transaction) 
       to: transaction.recipient,
       data: token.transfer(transaction.recipient, value.toFixed()).txo.encodeABI(),
       value: valueToHex(value),
+      ...(transaction.feeCurrency
+        ? {
+            type: "cip64",
+            feeCurrency: transaction.feeCurrency,
+          }
+        : {}),
     };
   } else {
     // Send
@@ -137,6 +143,12 @@ const buildTransaction = async (account: CeloAccount, transaction: Transaction) 
       from: account.freshAddress,
       to: transaction.recipient,
       value: valueToHex(value),
+      ...(transaction.feeCurrency
+        ? {
+            type: "cip64",
+            feeCurrency: transaction.feeCurrency,
+          }
+        : {}),
     };
   }
 
