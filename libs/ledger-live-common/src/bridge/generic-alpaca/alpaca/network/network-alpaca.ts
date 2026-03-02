@@ -17,6 +17,7 @@ import type {
   Validator,
 } from "@ledgerhq/coin-framework/api/index";
 import network from "@ledgerhq/live-network";
+import { getTxData } from "@ledgerhq/coin-framework/getTxData";
 
 function adaptOp<T extends AssetInfo>(backendOp: Operation<T>): Operation<T> {
   const { date } = backendOp.tx;
@@ -210,4 +211,5 @@ export const getNetworkAlpacaApi = (networkFamily: string) =>
     getValidators(_cursor?: Cursor): Promise<Page<Validator>> {
       throw new Error("getValidators is not supported");
     },
+    getTxData,
   }) satisfies Api<any>;

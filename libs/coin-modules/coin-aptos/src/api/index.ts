@@ -10,6 +10,7 @@ import {
   CraftedTransaction,
 } from "@ledgerhq/coin-framework/api/index";
 import type { Balance, TransactionIntent } from "@ledgerhq/coin-framework/api/types";
+import { getTxData } from "@ledgerhq/coin-framework/getTxData";
 import type { AptosConfig as AptosConfigApi } from "../config";
 import coinConfig from "../config";
 import { combine } from "../logic/combine";
@@ -54,5 +55,6 @@ export function createApi(config: AptosConfigApi): AlpacaApi {
     getValidators(_cursor?: Cursor): Promise<Page<Validator>> {
       throw new Error("getValidators is not supported");
     },
+    getTxData,
   };
 }

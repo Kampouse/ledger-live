@@ -13,9 +13,11 @@
  */
 export function computeIntrinsicGasLimit(defaultGasLimit: bigint, callData: Buffer): bigint {
   let intrinsicGasLimit = defaultGasLimit;
-  for (let index = 0; index < callData.length; index++) {
-    intrinsicGasLimit += callData[index] === 0 ? 4n : 16n;
+  for (const byte of callData) {
+    intrinsicGasLimit += byte === 0 ? 4n : 16n;
   }
 
+  console.log("calldata used: ", callData.toString("hex"));
+  console.log("computed intrisic gas limit: ", intrinsicGasLimit);
   return intrinsicGasLimit;
 }

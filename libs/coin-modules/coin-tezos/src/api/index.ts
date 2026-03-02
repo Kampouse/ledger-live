@@ -13,6 +13,7 @@ import {
   CraftedTransaction,
 } from "@ledgerhq/coin-framework/api/index";
 import type { FeeEstimation, TransactionIntent } from "@ledgerhq/coin-framework/api/types";
+import { getTxData } from "@ledgerhq/coin-framework/getTxData";
 import { RecommendUndelegation } from "@ledgerhq/errors";
 import { log } from "@ledgerhq/logs";
 import { getRevealFee } from "@taquito/taquito";
@@ -79,6 +80,7 @@ export function createApi(config: TezosConfig): TezosApi {
     getValidators(_cursor?: Cursor): Promise<Page<Validator>> {
       throw new Error("getValidators is not supported");
     },
+    getTxData,
   };
 }
 

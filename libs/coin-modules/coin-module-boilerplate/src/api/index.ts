@@ -11,6 +11,7 @@ import {
   TransactionIntent,
   CraftedTransaction,
 } from "@ledgerhq/coin-framework/api/index";
+import { getTxData } from "@ledgerhq/coin-framework/getTxData";
 import BigNumber from "bignumber.js";
 import coinConfig, { type BoilerplateConfig } from "../config";
 import {
@@ -58,6 +59,7 @@ export function createApi(config: BoilerplateConfig): AlpacaApi {
     getValidators(_cursor?: Cursor): Promise<Page<Validator>> {
       throw new Error("getValidators is not supported");
     },
+    getTxData,
   };
 }
 

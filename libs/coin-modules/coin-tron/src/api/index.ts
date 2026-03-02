@@ -13,6 +13,7 @@ import {
   TransactionIntent,
   CraftedTransaction,
 } from "@ledgerhq/coin-framework/api/index";
+import { getTxData } from "@ledgerhq/coin-framework/getTxData";
 import coinConfig, { type TronConfig } from "../config";
 import {
   broadcast,
@@ -60,6 +61,7 @@ export function createApi(config: TronConfig): AlpacaApi<TronMemo> {
     getValidators(_cursor?: Cursor): Promise<Page<Validator>> {
       throw new Error("getValidators is not supported");
     },
+    getTxData,
   };
 }
 

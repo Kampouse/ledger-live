@@ -26,6 +26,7 @@ import {
 import { mapIntentToSDKOperation, getOperationValue, getBlockHash } from "../logic/utils";
 import { apiClient } from "../network/api";
 import type { HederaMemo } from "../types";
+import { getTxData } from "@ledgerhq/coin-framework/getTxData";
 
 export function createApi(config: Record<string, never>): Api<HederaMemo> {
   coinConfig.setCoinConfig(() => ({ ...config, status: { type: "active" } }));
@@ -154,5 +155,6 @@ export function createApi(config: Record<string, never>): Api<HederaMemo> {
     getSequence: async (_address): Promise<bigint> => {
       throw new Error("getSequence is not supported");
     },
+    getTxData,
   };
 }

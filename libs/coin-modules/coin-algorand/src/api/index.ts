@@ -9,6 +9,7 @@ import {
   CraftedTransaction,
   TransactionIntent,
 } from "@ledgerhq/coin-framework/api/index";
+import { getTxData } from "@ledgerhq/coin-framework/getTxData";
 import coinConfig, { type AlgorandCoinConfig } from "../config";
 import {
   broadcast,
@@ -59,5 +60,6 @@ export function createApi(config: AlgorandCoinConfig): Api<AlgorandMemo> {
     ): Promise<CraftedTransaction> => {
       throw new Error("craftRawTransaction is not supported for Algorand");
     },
+    getTxData,
   };
 }

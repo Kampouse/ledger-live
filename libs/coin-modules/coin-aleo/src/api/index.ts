@@ -15,6 +15,7 @@ import type {
   ListOperationsOptions,
 } from "@ledgerhq/coin-framework/api/index";
 import { getCryptoCurrencyById } from "@ledgerhq/cryptoassets/currencies";
+import { getTxData } from "@ledgerhq/coin-framework/getTxData";
 import coinConfig, { type AleoCoinConfig, type AleoConfig } from "../config";
 import { estimateFees, getBalance, lastBlock, listOperations } from "../logic";
 import { getTransactionType } from "../logic/utils";
@@ -90,5 +91,6 @@ export function createApi(config: AleoConfig, currencyId: string): Api {
     getSequence: async (_address: string) => {
       throw new Error("getSequence is not supported");
     },
+    getTxData,
   };
 }

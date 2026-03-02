@@ -77,7 +77,12 @@ export const genericSignOperation =
           };
           // TODO Remove the call to `validateIntent` https://ledgerhq.atlassian.net/browse/LIVE-22227
           const { amount } = await alpacaApi.validateIntent(
-            transactionToIntent(account, draftTransaction, alpacaApi.computeIntentType),
+            transactionToIntent(
+              account,
+              draftTransaction,
+              alpacaApi.computeIntentType,
+              alpacaApi.getTxData,
+            ),
             extractBalances(account, alpacaApi.getAssetFromToken),
             customFees,
           );
@@ -91,6 +96,7 @@ export const genericSignOperation =
             account,
             { ...transaction },
             alpacaApi.computeIntentType,
+            alpacaApi.getTxData,
           );
           transactionIntent.senderPublicKey = publicKey;
 

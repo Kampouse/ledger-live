@@ -1,3 +1,5 @@
+/* eslint-disable @typescript-eslint/consistent-type-assertions */
+
 import { createApi as createXrpApi } from "@ledgerhq/coin-xrp/api/index";
 import { createApi as createStellarApi } from "@ledgerhq/coin-stellar/api/index";
 import { createApi as createCantonApi } from "@ledgerhq/coin-canton/api/index";
@@ -31,7 +33,7 @@ export function getAlpacaApi(network: string, kind: string): Api<any> {
         return createEvmApi(
           getCurrencyConfiguration<EvmConfigInfo>(currency),
           currency.id,
-        ) as Api<any>;
+        ) as unknown as Api<any>;
       case "tezos":
         return createTezosApi(getCurrencyConfiguration<TezosCoinConfig>(currency)) as Api<any>;
     }

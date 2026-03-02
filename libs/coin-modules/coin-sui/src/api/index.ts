@@ -4,6 +4,7 @@ import {
   FeeEstimation,
   TransactionIntent,
 } from "@ledgerhq/coin-framework/api/index";
+import { getTxData } from "@ledgerhq/coin-framework/getTxData";
 import coinConfig, { type SuiConfig } from "../config";
 import {
   estimateFees,
@@ -44,6 +45,7 @@ export function createApi(config: SuiConfig): AlpacaApi {
     getStakes,
     getRewards,
     getValidators: logicGetValidators,
+    getTxData,
   };
 }
 

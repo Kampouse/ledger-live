@@ -22,6 +22,11 @@ describe("computeGasLimit", () => {
         "a9059cbb00000000000000000000000066c4371ae8ffed2ec1c2ebbbccfb7e494181e1e30000000000000000000000000000000000000000000000000000000000b71b00",
       expectedGasLimit: 21584n,
     },
+    {
+      callData:
+        "a9059cbb000000000000000000000000b69b37a4fb4a18b3258f974ff6e9f529ad2647b100000000000000000000000000000000000000000000000000000000000186a0",
+      expectedGasLimit: 21596n,
+    },
   ])("should compute intrinsic gas", ({ callData, expectedGasLimit }) => {
     const intrinsicGasLimit = computeIntrinsicGasLimit(
       BigInt(DEFAULT_GAS_LIMIT.toFixed(0)),

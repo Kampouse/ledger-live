@@ -30,7 +30,6 @@ import { getGasTracker } from "../network/gasTracker";
 import { isNative, TransactionTypes } from "../types";
 import { DEFAULT_GAS_LIMIT, isEthAddress } from "../utils";
 import {
-  getCallData,
   getTransactionType,
   isApiGasOptions,
   isEip1559FeeEstimation,
@@ -141,10 +140,9 @@ async function validateGas(
     typeof estimatedFees.parameters?.customGasLimit === "bigint" &&
     estimatedFees.parameters.customGasLimit;
 
-  const callData = getCallData(intent);
   const intrinsicGasLimit = computeIntrinsicGasLimit(
     BigInt(DEFAULT_GAS_LIMIT.toFixed(0)),
-    callData,
+    intent.data.value,
   );
 
   // Gas Limit

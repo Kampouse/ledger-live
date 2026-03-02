@@ -47,10 +47,8 @@ export function genericPrepareTransaction(
   kind: string,
 ): AccountBridge<GenericTransaction>["prepareTransaction"] {
   return async (account, transaction) => {
-    const { getAssetFromToken, computeIntentType, estimateFees, validateIntent } = getAlpacaApi(
-      account.currency.id,
-      kind,
-    );
+    const { getAssetFromToken, computeIntentType, estimateFees, validateIntent, getTxData } =
+      getAlpacaApi(account.currency.id, kind);
     const { assetReference, assetOwner } = getAssetFromToken
       ? await getAssetInfos(transaction, account.freshAddress, getAssetFromToken)
       : assetInfosFallback(transaction);
@@ -82,6 +80,7 @@ export function genericPrepareTransaction(
         amount,
       },
       computeIntentType,
+      getTxData,
     );
     const customFeesParameters = bigNumberToBigIntDeep({
       gasPrice: transaction.gasPrice,
@@ -135,6 +134,7 @@ export function genericPrepareTransaction(
               assetReference,
             },
             computeIntentType,
+            getTxData,
           ),
           extractBalances(account, getAssetFromToken),
         );

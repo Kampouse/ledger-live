@@ -315,11 +315,11 @@ export interface TypedMapMemo<KindToValueMap extends Record<string, unknown>> ex
   memos: Map<keyof KindToValueMap, KindToValueMap[keyof KindToValueMap]>;
 }
 
-type MaybeMemo<MemoType extends Memo> = MemoType extends MemoNotSupported
+export type MaybeMemo<MemoType extends Memo> = MemoType extends MemoNotSupported
   ? object
   : { memo: MemoType };
 
-type MaybeTxData<TxDataType extends TxData> = TxDataType extends TxDataNotSupported
+export type MaybeTxData<TxDataType extends TxData> = TxDataType extends TxDataNotSupported
   ? object
   : { data: TxDataType };
 
@@ -672,6 +672,7 @@ export type AlpacaApi<
    * @throws if the transaction is rejected by the network (e.g., invalid signature, insufficient funds)
    */
   broadcast: (tx: string, broadcastConfig?: BroadcastConfig) => Promise<string>;
+  getTxData: (intent: TransactionIntent<MemoType, TxDataType>) => TxDataType;
 };
 
 export type ChainSpecificRules = {

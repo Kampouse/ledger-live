@@ -18,6 +18,7 @@ import {
   serializeTransferWithMemo,
   TransactionType,
 } from "@ledgerhq/concordium-core";
+import { getTxData } from "@ledgerhq/coin-framework/getTxData";
 import {
   broadcast as broadcastLogic,
   combine,
@@ -60,6 +61,7 @@ export function createApi(config: ConcordiumConfig): AlpacaApi<ConcordiumMemo> {
     getValidators(_cursor?: Cursor): Promise<Page<Validator>> {
       throw new Error("getValidators is not supported");
     },
+    getTxData,
   };
 }
 

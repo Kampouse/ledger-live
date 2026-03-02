@@ -13,9 +13,12 @@ import {
   Balance,
   ListOperationsOptions,
   CraftedTransaction,
+  MemoNotSupported,
+  TxDataNotSupported,
 } from "@ledgerhq/coin-framework/api/index";
 import coinConfig, { type CantonConfig } from "../config";
 import { combine } from "../common-logic/transaction/combine";
+import { getTxData } from "@ledgerhq/coin-framework/getTxData";
 
 export function createApi(config: CantonConfig): AlpacaApi {
   coinConfig.setCoinConfig(() => ({ ...config, status: { type: "active" } }));
@@ -63,5 +66,6 @@ export function createApi(config: CantonConfig): AlpacaApi {
     getValidators(_cursor?: Cursor): Promise<Page<Validator>> {
       throw new Error("getValidators is not supported");
     },
+    getTxData,
   };
 }

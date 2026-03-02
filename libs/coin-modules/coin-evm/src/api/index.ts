@@ -22,6 +22,7 @@ import { getCryptoCurrencyById } from "@ledgerhq/cryptoassets/currencies";
 import { TokenCurrency } from "@ledgerhq/types-cryptoassets";
 import { BroadcastConfig, Operation as LiveOperation } from "@ledgerhq/types-live";
 import { EvmCoinConfig, setCoinConfig, type EvmConfig } from "../config";
+import { getTxData } from "../logic/getTxData";
 import {
   broadcast,
   combine,
@@ -118,5 +119,6 @@ export function createApi(
             refreshOperations(currency, operations),
         }
       : {}),
+    getTxData,
   };
 }

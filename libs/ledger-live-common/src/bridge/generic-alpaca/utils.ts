@@ -8,6 +8,7 @@ import {
   Operation as CoreOperation,
   MapMemo,
   TransactionIntent,
+  TxData,
 } from "@ledgerhq/coin-framework/api/types";
 import { findCryptoCurrencyById } from "@ledgerhq/cryptoassets/currencies";
 import { CryptoCurrency, TokenCurrency } from "@ledgerhq/types-cryptoassets";
@@ -249,6 +250,7 @@ export function transactionToIntent(
   account: Account,
   transaction: GenericTransaction,
   computeIntentType?: (transaction: GenericTransaction) => string,
+  getTxData?: (intent: TransactionIntent) => TxData,
 ): TransactionIntent & { memo?: { type: string; value?: string } } & {
   data?: { type: string; value?: unknown };
 } {
@@ -267,9 +269,6 @@ export function transactionToIntent(
     asset: { type: "native", name: account.currency.name, unit: account.currency.units[0] },
     useAllAmount,
     feesStrategy: transaction.feesStrategy ?? undefined,
-    data: Buffer.isBuffer(transaction.data)
-      ? { type: "buffer", value: transaction.data }
-      : { type: "none" },
     sequence:
       transaction.nonce !== null && transaction.nonce !== undefined
         ? BigInt(transaction.nonce.toString())
@@ -290,6 +289,7 @@ export function transactionToIntent(
       assetOwner: transaction.assetOwner,
     };
   }
+
   if (transaction.memoType && transaction.memoValue) {
     res.memo = {
       type: transaction.memoType,
@@ -297,6 +297,12 @@ export function transactionToIntent(
     };
   } else {
     res.memo = { type: "NO_MEMO" };
+  }
+
+  if (getTxData) {
+    res.data = getTxData(res);
+  } else {
+    res.data = { type: "none" };
   }
 
   return res;
