@@ -20,18 +20,25 @@
   "types": "lib/index.d.ts",
   "license": "Apache-2.0",
   "dependencies": {
-    "events": "^3.3.0"
+    "events": "^3.3.0",
+    "uuid": "^9.0.0"
   },
   "devDependencies": {
     "@types/events": "^3.0.3",
+    "@types/jest": "catalog:",
     "@rspack/cli": "catalog:",
-    "@rspack/core": "catalog:"
+    "@rspack/core": "catalog:",
+    "@swc/jest": "catalog:",
+    "@swc/core": "catalog:",
+    "jest": "catalog:",
+    "jest-environment-jsdom": "catalog:"
   },
   "scripts": {
     "clean": "rimraf lib",
     "build": "pnpm run clean && rspack build -c rspack.config.mjs && tsc --emitDeclarationOnly && node scripts/build-umd-json.mjs",
     "lint": "eslint ./src --no-error-on-unmatched-pattern --ext .ts,.tsx --cache",
     "lint:fix": "pnpm lint --fix",
+    "test": "jest",
     "typecheck": "tsc --noEmit",
     "unimported": "unimported"
   }
