@@ -8,6 +8,8 @@ import {
   overrideInitialStateWithGraphReworkAndReadOnly,
   overrideInitialStateWithPerpsEntryPointDisabled,
   overrideInitialStateWithPerpsEntryPointEnabled,
+  overrideInitialStateWithAssetSectionEnabled,
+  overrideInitialStateWithAssetSectionDisabled,
 } from "./shared";
 
 describe("Portfolio Screen", () => {
@@ -82,6 +84,38 @@ describe("Portfolio Screen", () => {
       await screen.findByTestId("PortfolioAccountsList");
 
       expect(screen.queryByTestId("portfolio-perps-entry-point")).toBeNull();
+    });
+  });
+
+  describe("Asset Section Feature", () => {
+    it("should display the cryptos list when assetSection is enabled and user has accounts", async () => {
+      renderWithReactQuery(<PortfolioTest />, {
+        overrideInitialState: overrideInitialStateWithAssetSectionEnabled,
+      });
+
+      await screen.findByTestId("PortfolioAccountsList");
+
+      expect(await screen.findByTestId("PortfolioCryptosList")).toBeVisible();
+    });
+
+    it("should not display the cryptos list when assetSection is disabled", async () => {
+      renderWithReactQuery(<PortfolioTest />, {
+        overrideInitialState: overrideInitialStateWithAssetSectionDisabled,
+      });
+
+      await screen.findByTestId("PortfolioAccountsList");
+
+      expect(screen.queryByTestId("PortfolioCryptosList")).toBeNull();
+    });
+
+    it("should not display the cryptos list when user has no accounts", async () => {
+      renderWithReactQuery(<PortfolioTest />, {
+        overrideInitialState: overrideInitialStateWithFeatureFlag,
+      });
+
+      await screen.findByTestId("PortfolioEmptyList");
+
+      expect(screen.queryByTestId("PortfolioCryptosList")).toBeNull();
     });
   });
 

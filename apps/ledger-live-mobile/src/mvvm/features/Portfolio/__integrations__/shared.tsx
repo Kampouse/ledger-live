@@ -89,3 +89,31 @@ export const overrideInitialStateWithPerpsEntryPointDisabled = (state: State): S
     },
   },
 });
+
+export const overrideInitialStateWithAssetSectionEnabled = (state: State): State => ({
+  ...state,
+  accounts: {
+    active: [mockAccount],
+  },
+  settings: {
+    ...state.settings,
+    overriddenFeatureFlags: {
+      ...state.settings.overriddenFeatureFlags,
+      lwmWallet40: { enabled: true, params: { assetSection: true } },
+    },
+  },
+});
+
+export const overrideInitialStateWithAssetSectionDisabled = (state: State): State => ({
+  ...state,
+  accounts: {
+    active: [mockAccount],
+  },
+  settings: {
+    ...state.settings,
+    overriddenFeatureFlags: {
+      ...state.settings.overriddenFeatureFlags,
+      lwmWallet40: { enabled: true, params: { assetSection: false } },
+    },
+  },
+});

@@ -22,14 +22,21 @@ const btcCurrency = getCryptoCurrencyById("bitcoin");
 const ethCurrency = getCryptoCurrencyById("ethereum");
 
 const createAccountState = (state: State): State => {
-  const btcAccount = genAccount("btc-1", { currency: btcCurrency, operationsSize: 0 });
-  const ethAccount = genAccount("eth-1", { currency: ethCurrency, operationsSize: 0 });
+  const btcAccount = genAccount("btc-1", { currency: btcCurrency });
+  const ethAccount = genAccount("eth-1", { currency: ethCurrency });
 
   return {
     ...state,
     accounts: {
       ...state.accounts,
       active: [btcAccount, ethAccount],
+    },
+    settings: {
+      ...state.settings,
+      overriddenFeatureFlags: {
+        ...state.settings.overriddenFeatureFlags,
+        lwmWallet40: { enabled: true, params: { assetSection: true } },
+      },
     },
   };
 };
@@ -97,11 +104,11 @@ describe("PortfolioEmptySection", () => {
 
   describe("when user has accounts (NoSignerContent)", () => {
     it("should render the cryptos section with assets", async () => {
-      render(<PortfolioEmptySection isLNSUpsellBannerShown={false} />, {
+      renderWithReactQuery(<PortfolioEmptySection isLNSUpsellBannerShown={false} />, {
         overrideInitialState: createAccountState,
       });
 
-      expect(await screen.findByText(/see all assets/i)).toBeVisible();
+      expect(await screen.findByTestId("PortfolioCryptosList")).toBeVisible();
     });
 
     it("should render quick actions CTAs", () => {
