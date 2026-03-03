@@ -1,10 +1,6 @@
-import { Observable } from "rxjs";
-import { CoinType, CryptoCurrency, CryptoCurrencyId } from "@ledgerhq/types-cryptoassets";
+import { CryptoCurrency } from "@ledgerhq/types-cryptoassets";
 import { CurrencyConfig } from "@ledgerhq/coin-framework/config";
-import type { BitcoinAccount } from "./types";
-import type { AccountShapeInfo } from "@ledgerhq/coin-framework/lib/bridge/jsHelpers";
-import { SyncConfig } from "@ledgerhq/types-live";
-import type { SyncedShielded } from "@ledgerhq/zcash-shielded/ZCash";
+import { FamilyConfig, findFamilyConfigById } from "./familyConfig";
 
 export type BitcoinConfigInfo = CurrencyConfig;
 
@@ -12,29 +8,9 @@ type BitcoinCoinConfig = {
   info: BitcoinConfigInfo;
 };
 
-type FamilyConfig = {
-  sync?: (
-    acc: AccountShapeInfo<BitcoinAccount>,
-    syncConfig: SyncConfig,
-  ) => Observable<SyncedShielded>;
-};
-
-const familyConfigsById: Record<CryptoCurrencyId, FamilyConfig> = {
-  zcash: {
-    sync: (acc: AccountShapeInfo<BitcoinAccount>, syncConfig: SyncConfig) => {
-      const zcashShieldedModule = import("@ledgerhq/zcash-shielded/ZCash");
-      zcashShieldedModule.then();
-      return new Observable<SyncedShielded>();
-    },
-  },
-};
-
 export type CoinConfig = (currency: CryptoCurrency) => BitcoinCoinConfig;
 
 let coinConfig: CoinConfig | undefined;
-
-const findFamilyConfigById = (cryptoCurrencyId: CryptoCurrencyId): FamilyConfig | undefined =>
-  familyConfigsById[cryptoCurrencyId];
 
 export const setCoinConfig = (config: CoinConfig): void => {
   coinConfig = config;
