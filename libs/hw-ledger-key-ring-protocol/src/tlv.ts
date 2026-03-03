@@ -22,14 +22,14 @@ function pushTLV(a: Uint8Array, t: number, l: number, v: Uint8Array): Uint8Array
   c.set(a);
   c.set(new Uint8Array([t, l]), a.length);
   c.set(v, a.length + 2);
-  return c;
+  return c as Uint8Array;
 }
 
 function push(a: Uint8Array, b: Uint8Array): Uint8Array {
   const c = new Uint8Array(a.length + b.length);
   c.set(a);
   c.set(b, a.length);
-  return c;
+  return c as Uint8Array;
 }
 
 // Generic part of the TLV encoding/decoding
@@ -163,48 +163,48 @@ export const TLV = {
 
   pushString: function (a: Uint8Array, b: string): Uint8Array {
     const encoded = new TextEncoder().encode(b);
-    return pushTLV(a, 0x04, encoded.length, encoded);
+    return pushTLV(a, 0x04, encoded.length, encoded) as Uint8Array;
   },
 
   pushByte: function (a: Uint8Array, b: number): Uint8Array {
-    return pushTLV(a, 0x01, 1, new Uint8Array([b]));
+    return pushTLV(a, 0x01, 1, new Uint8Array([b])) as Uint8Array;
   },
 
   pushInt16: function (a: Uint8Array, b: number): Uint8Array {
     const bytes = BigEndian.shortToArray(b);
-    return pushTLV(a, 0x01, 2, bytes);
+    return pushTLV(a, 0x01, 2, bytes) as Uint8Array;
   },
 
   pushInt32: function (a: Uint8Array, b: number): Uint8Array {
     const bytes = BigEndian.numberToArray(b);
-    return pushTLV(a, 0x01, 4, bytes);
+    return pushTLV(a, 0x01, 4, bytes) as Uint8Array;
   },
 
   pushHash: function (a: Uint8Array, b: Uint8Array): Uint8Array {
-    return pushTLV(a, 0x02, b.length, b);
+    return pushTLV(a, 0x02, b.length, b) as Uint8Array;
   },
 
   pushSignature: function (a: Uint8Array, b: Uint8Array): Uint8Array {
-    return pushTLV(a, 0x03, b.length, b);
+    return pushTLV(a, 0x03, b.length, b) as Uint8Array;
   },
 
   pushBytes: function (a: Uint8Array, b: Uint8Array): Uint8Array {
-    return pushTLV(a, 0x05, b.length, b);
+    return pushTLV(a, 0x05, b.length, b) as Uint8Array;
   },
 
   pushNull: function (a: Uint8Array): Uint8Array {
-    return pushTLV(a, 0x00, 0, new Uint8Array(0));
+    return pushTLV(a, 0x00, 0, new Uint8Array(0)) as Uint8Array;
   },
 
   pushPublicKey: function (a: Uint8Array, b: Uint8Array): Uint8Array {
-    return pushTLV(a, 0x06, b.length, b);
+    return pushTLV(a, 0x06, b.length, b) as Uint8Array;
   },
 
   pushDerivationPath: function (a: Uint8Array, b: number[]): Uint8Array {
-    let bytes = new Uint8Array();
+    let bytes: Uint8Array = new Uint8Array();
     for (let i = 0; i < b.length; i++) {
-      bytes = push(bytes, BigEndian.numberToArray(b[i]));
+      bytes = push(bytes, BigEndian.numberToArray(b[i]) as Uint8Array) as Uint8Array;
     }
-    return TLV.pushBytes(a, bytes);
+    return TLV.pushBytes(a, bytes) as Uint8Array;
   },
 };

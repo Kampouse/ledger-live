@@ -244,9 +244,11 @@ export const listApps = ({
 
       const installedList: App[] = [];
 
-      listApps.forEach(({ name: localName, hash: localHash }, index) => {
+      listApps.forEach((item, index) => {
+        if (item == null) return;
+        const { name: localName, hash: localHash } = item;
         const matchFromHash = matches[index];
-        if (matchFromHash && matchFromHash.hash === localHash) {
+        if (matchFromHash && matchFromHash.hash === localHash && "id" in matchFromHash) {
           installedList.push(matchFromHash);
           return;
         }

@@ -289,7 +289,7 @@ function codeToInject() {
     );
 
     // 3. putting the result in canvas
-    context.putImageData(new ImageData(grayData, image.width, image.height), 0, 0);
+    context.putImageData(new ImageData(grayData as ImageDataArray, image.width, image.height), 0, 0);
 
     const grayScaleBase64 = canvas.toDataURL();
     return {

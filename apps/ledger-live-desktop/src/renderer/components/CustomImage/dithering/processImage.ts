@@ -226,7 +226,7 @@ export function processImage(args: ProcessImageArgs): ProcessorResult {
     bitsPerPixel,
   );
   context.putImageData(
-    new ImageData(grayData, width, height), // eslint-disable-line no-undef
+    new ImageData(grayData as ImageDataArray, width, height), // eslint-disable-line no-undef
     0,
     0,
   );
