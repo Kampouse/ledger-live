@@ -29,7 +29,7 @@ type SyncShieldedArgs = {
   maxBatchSize: number;
 };
 
-export default class ZCash {
+export class ZCash {
   jsonRpcClient: JsonRpcClient;
 
   constructor(args: { nodeUrl: string }) {
@@ -192,14 +192,14 @@ export default class ZCash {
    */
   syncShielded(args: SyncShieldedArgs): Observable<SyncedShielded> {
     return new Observable((subscriber): TeardownLogic => {
-      this.syncShieldedObsFunc(args)(subscriber).then(
+      this._syncShieldedObsFunc(args)(subscriber).then(
         () => subscriber.complete(),
         error => subscriber.error(error),
       );
     });
   }
 
-  private syncShieldedObsFunc(args: SyncShieldedArgs) {
+  _syncShieldedObsFunc(args: SyncShieldedArgs) {
     return async (subscriber: Subscriber<SyncedShielded>) => {
       const { startBlockHeight, viewingKey, maxBatchSize } = args;
       const syncedShielded: SyncedShielded = {

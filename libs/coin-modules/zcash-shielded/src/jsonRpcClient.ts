@@ -119,7 +119,7 @@ export class JsonRpcClient {
     this.serverUrl = serverUrl;
   }
 
-  private async jsonRpcRequest<ResponseResult>(
+  async _jsonRpcRequest<ResponseResult>(
     args: JsonRpcRequestArgs,
   ): Promise<ResponseResult | undefined> {
     let data: JsonRpcResponseData<ResponseResult>;
@@ -152,14 +152,14 @@ export class JsonRpcClient {
   }
 
   getBlock(blockHashOrHeight: string) {
-    return this.jsonRpcRequest<Block>({
+    return this._jsonRpcRequest<Block>({
       method: "getblock",
       params: [blockHashOrHeight, 1],
     });
   }
 
   async getBlockCount(): Promise<number | undefined> {
-    const result = await this.jsonRpcRequest<number>({
+    const result = await this._jsonRpcRequest<number>({
       method: "getblockcount",
       params: [],
     });
@@ -177,7 +177,7 @@ export class JsonRpcClient {
   }
 
   getRawTransaction(txId: string) {
-    return this.jsonRpcRequest<RawTransaction>({
+    return this._jsonRpcRequest<RawTransaction>({
       method: "getrawtransaction",
       params: [txId, 1],
     });

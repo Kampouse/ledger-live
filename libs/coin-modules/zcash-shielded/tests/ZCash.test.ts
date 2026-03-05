@@ -1,4 +1,4 @@
-import ZCash, { SyncedShielded } from "../src/ZCash";
+import { ZCash, SyncedShielded } from "../src/ZCash";
 import {
   testAccount1,
   blockWithMyTx,
