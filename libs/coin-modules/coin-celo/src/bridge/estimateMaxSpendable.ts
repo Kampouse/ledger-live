@@ -9,7 +9,7 @@ import { CeloAccount, Transaction } from "../types";
 import createTransaction from "./createTransaction";
 import getTransactionStatus from "./getTransactionStatus";
 import prepareTransaction from "./prepareTransaction";
-import { isSameTokenAsFee } from "./utils";
+import { isSameTokenAsFee, normalizeAndSubtract } from "./utils";
 
 export const estimateMaxSpendable: AccountBridge<
   Transaction,
@@ -33,13 +33,12 @@ export const estimateMaxSpendable: AccountBridge<
   const shouldSubtractFee = isSameTokenAsFee(
     !!fromTokenAccount,
     tokenAccount?.token?.contractAddress,
-    t.feeCurrency,
+    t.feeCurrencyUnwrapped,
   );
 
   if (fromTokenAccount) {
-    // Token transfer
     return shouldSubtractFee
-      ? BigNumber.max(0, tokenAccount.spendableBalance.minus(fees))
+      ? BigNumber.max(0, normalizeAndSubtract(account.spendableBalance, fees))
       : tokenAccount.spendableBalance;
   } else {
     // Native CELO transfer
