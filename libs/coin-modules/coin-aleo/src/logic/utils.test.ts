@@ -31,8 +31,8 @@ import {
   isRecordScannerReady,
   getOperationTransactionType,
   splitPrivateAndPublicOperations,
-  serializeTransaction,
-  deserializeTransaction,
+  toHex,
+  fromHex,
   mapTransactionIntentToSdkIntent,
   hasSpecificIntentData,
   getOperationDetailsExtraFields,
@@ -848,7 +848,7 @@ describe("mapTransactionIntentToSdkIntent", () => {
   it("should map transfer_public intent to SDK intent with correct fields", () => {
     const intent: TransactionIntent<MemoNotSupported, AleoTransactionIntentData> = {
       ...baseIntent,
-      type: "transfer_public",
+      type: TRANSACTION_TYPE.TRANSFER_PUBLIC,
     };
 
     const result = mapTransactionIntentToSdkIntent(intent);
@@ -860,16 +860,16 @@ describe("mapTransactionIntentToSdkIntent", () => {
     });
   });
 
-  it("should map transfer_public_to_private intent to SDK intent with correct fields", () => {
+  it("should map self public -> private transfer intent to SDK intent with correct fields", () => {
     const intent: TransactionIntent<MemoNotSupported, AleoTransactionIntentData> = {
       ...baseIntent,
-      type: "transfer_public_to_private",
+      type: TRANSACTION_TYPE.CONVERT_PUBLIC_TO_PRIVATE,
     };
 
     const result = mapTransactionIntentToSdkIntent(intent);
 
     expect(result).toEqual({
-      type: intent.type,
+      type: "transfer_public_to_private",
       amount: intent.amount.toString(),
       to: intent.recipient,
     });
@@ -928,7 +928,6 @@ describe("mapTransactionIntentToSdkIntent", () => {
   });
 
   it("should throw for unsupported intent type", () => {
-    // @ts-expect-error - testing unsupported intent type
     const intent: TransactionIntent<MemoNotSupported, AleoTransactionIntentData> = {
       ...baseIntent,
       type: "custom_intent",
@@ -940,11 +939,11 @@ describe("mapTransactionIntentToSdkIntent", () => {
   });
 });
 
-describe("serializeTransaction", () => {
+describe("toHex", () => {
   it("should produce a hex string that decodes back to the original JSON", () => {
     const tx = getMockedPreparedRequestResponse();
 
-    const result = serializeTransaction(tx);
+    const result = toHex(tx);
     const decoded = JSON.parse(Buffer.from(result, "hex").toString());
 
     expect(result).toMatch(/^[a-f0-9]+$/);
@@ -955,28 +954,28 @@ describe("serializeTransaction", () => {
     const tx1 = getMockedPreparedRequestResponse({ program_id: "custom.aleo" });
     const tx2 = getMockedPreparedRequestResponse({ program_id: "another.aleo" });
 
-    expect(serializeTransaction(tx1)).not.toBe(serializeTransaction(tx2));
+    expect(toHex(tx1)).not.toBe(toHex(tx2));
   });
 });
 
-describe("deserializeTransaction", () => {
+describe("fromHex", () => {
   it("should deserialize a hex string back to the original transaction", () => {
     const tx = getMockedPreparedRequestResponse();
-    const serialized = serializeTransaction(tx);
+    const serialized = toHex(tx);
 
-    const result = deserializeTransaction(serialized);
+    const result = fromHex(serialized);
 
     expect(result).toEqual(tx);
   });
 
   it("should throw when given an invalid hex string", () => {
-    expect(() => deserializeTransaction("not-valid-hex")).toThrow();
+    expect(() => fromHex("not-valid-hex")).toThrow();
   });
 
   it("should throw when given a hex string that is not valid JSON", () => {
     const invalidJsonHex = Buffer.from("not json").toString("hex");
 
-    expect(() => deserializeTransaction(invalidJsonHex)).toThrow();
+    expect(() => fromHex(invalidJsonHex)).toThrow();
   });
 });
 

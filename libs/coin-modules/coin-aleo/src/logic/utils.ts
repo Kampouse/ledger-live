@@ -24,7 +24,6 @@ import type {
   TransactionSelfTransfer,
   AleoAccount,
   Intent,
-  PreparedRequestResponse,
   AleoTransactionIntentData,
   AleoPublicTransaction,
   AleoOperationExtra,
@@ -339,14 +338,18 @@ export function mapTransactionIntentToSdkIntent(
   const amount = txIntent.amount.toString();
 
   switch (type) {
-    case "transfer_public":
-    case "transfer_public_to_private": {
+    case TRANSACTION_TYPE.TRANSFER_PUBLIC:
       return {
         type,
         amount,
         to,
       };
-    }
+    case TRANSACTION_TYPE.CONVERT_PUBLIC_TO_PRIVATE:
+      return {
+        type: "transfer_public_to_private",
+        amount,
+        to,
+      };
     case "fee_public": {
       if (!hasSpecificIntentData(txIntent, type)) {
         throw new Error(`aleo: intent data is required for ${type}`);
@@ -367,11 +370,11 @@ export function mapTransactionIntentToSdkIntent(
   }
 }
 
-export function serializeTransaction(tx: PreparedRequestResponse): string {
+export function toHex(tx: unknown): string {
   return Buffer.from(JSON.stringify(tx)).toString("hex");
 }
 
-export function deserializeTransaction<T extends Record<string, unknown>>(txHex: string): T {
+export function fromHex<T extends Record<string, unknown>>(txHex: string): T {
   return JSON.parse(Buffer.from(txHex, "hex").toString());
 }
 
@@ -403,4 +406,21 @@ export function getAvailableBalance(account: AleoAccount, transaction: Transacti
       // @ts-expect-error - runtime check to ensure all transaction types are handled
       throw new Error(`aleo: unsupported tx mode for balance calculation: ${transaction.mode}`);
   }
+}
+
+export function createFeeIntent({
+  baseFee,
+  executionId,
+  priorityFee = 0n,
+}: {
+  executionId: string;
+  baseFee: bigint;
+  priorityFee?: bigint;
+}): Intent {
+  return {
+    type: "fee_public",
+    base_fee: baseFee.toString(),
+    priority_fee: priorityFee.toString(),
+    execution_id: executionId,
+  };
 }

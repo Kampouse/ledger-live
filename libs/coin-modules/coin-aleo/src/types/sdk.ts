@@ -18,6 +18,7 @@ export interface PreparedRequestResponse {
   input_types: string[];
   nested_calls?: PreparedRequestResponse[];
   record_commitments?: string[];
+  tlv: string;
 }
 
 interface TransferPrivateIntent {
@@ -68,8 +69,13 @@ export type Intent =
   | TransferPublicToPrivateIntent
   | FeePrivateIntent
   | FeePublicIntent;
+export interface AuthorizationResponse {
+  authorization: string;
+  execution_id: string;
+}
 
-export interface PrepareRequestBody {
-  view_key: string;
-  intent: Intent;
+export interface FeeConfiguration {
+  function_name: "fee_private" | "fee_public";
+  max_base_fee: string;
+  max_priority_fee: string;
 }

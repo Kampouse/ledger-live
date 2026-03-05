@@ -39,3 +39,8 @@ export type AleoTransactionIntentData =
       priorityFee?: number;
       executionId: string;
     };
+
+export interface SignedAleoTransaction {
+  authorization: string;
+  feeAuthorization: string;
+}

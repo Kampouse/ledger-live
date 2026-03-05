@@ -3,7 +3,8 @@ import { setupCalClientStore } from "@ledgerhq/cryptoassets/cal-client/test-help
 import { getEnv } from "@ledgerhq/live-env";
 import { createApi } from "../api";
 import { TRANSACTION_TYPE } from "../constants";
-import { deserializeTransaction } from "../logic/utils";
+import { fromHex } from "../logic/utils";
+import { PreparedRequestResponse } from "../types";
 
 describe("createApi", () => {
   const emptyAccountAddress = "aleo172yejeypnffsdft3nrlpwnu964sn83p7ga6dm5zj7ucmqfqjk5rq3pmx6f";
@@ -59,7 +60,7 @@ describe("createApi", () => {
         recipient: emptyAccountAddress,
       });
 
-      const deserialized = deserializeTransaction(transaction);
+      const deserialized = fromHex<PreparedRequestResponse>(transaction);
 
       expect(typeof transaction).toBe("string");
       expect(transaction.length).toBeGreaterThan(0);
@@ -83,7 +84,7 @@ describe("createApi", () => {
         recipient: testAccountAddress,
       });
 
-      const deserialized = deserializeTransaction(transaction);
+      const deserialized = fromHex<PreparedRequestResponse>(transaction);
 
       expect(typeof transaction).toBe("string");
       expect(transaction.length).toBeGreaterThan(0);

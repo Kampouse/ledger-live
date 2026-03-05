@@ -7,6 +7,8 @@ import type {
   AleoEncryptedRegistrationResponse,
   PreparedRequestResponse,
   Intent,
+  AuthorizationResponse,
+  FeeConfiguration,
 } from "../types/sdk";
 
 async function encryptRegistrationPayload({
@@ -99,10 +101,12 @@ async function decryptCiphertext({
 async function createRequestFromIntent({
   currency,
   intent,
+  feeConfiguration,
   viewKey,
 }: {
   currency: CryptoCurrency;
   intent: Intent;
+  feeConfiguration: FeeConfiguration | null;
   viewKey?: string;
 }): Promise<PreparedRequestResponse> {
   const { sdkUrl } = getNetworkConfig(currency);
@@ -112,7 +116,34 @@ async function createRequestFromIntent({
     url: `${sdkUrl}/transactions/request`,
     data: {
       intent,
+      fee: feeConfiguration,
       ...(viewKey && { view_key: viewKey }),
+    },
+  });
+
+  return res.data;
+}
+
+async function createAuthorization({
+  currency,
+  request,
+  signatures,
+  viewKey,
+}: {
+  currency: CryptoCurrency;
+  request: PreparedRequestResponse;
+  signatures: string;
+  viewKey: string;
+}) {
+  const { sdkUrl } = getNetworkConfig(currency);
+
+  const res = await network<AuthorizationResponse>({
+    method: "POST",
+    url: `${sdkUrl}/transactions/authorization`,
+    data: {
+      request,
+      signatures,
+      view_key: viewKey,
     },
   });
 
@@ -124,4 +155,5 @@ export const sdkClient = {
   decryptRecord,
   decryptCiphertext,
   createRequestFromIntent,
+  createAuthorization,
 };

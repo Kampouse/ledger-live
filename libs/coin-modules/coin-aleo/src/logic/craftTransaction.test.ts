@@ -2,7 +2,7 @@ import type { TransactionIntent } from "@ledgerhq/coin-framework/api/types";
 import { sdkClient } from "../network/sdk";
 import { getMockedCurrency } from "../__tests__/fixtures/currency.fixture";
 import { craftTransaction } from "./craftTransaction";
-import { mapTransactionIntentToSdkIntent, serializeTransaction } from "./utils";
+import { mapTransactionIntentToSdkIntent, toHex } from "./utils";
 
 jest.mock("../network/sdk");
 jest.mock("./utils");
@@ -26,7 +26,7 @@ describe("craftTransaction", () => {
     jest.clearAllMocks();
     jest.mocked(mapTransactionIntentToSdkIntent).mockReturnValue(mockMappedIntent);
     jest.mocked(sdkClient.createRequestFromIntent).mockResolvedValue(mockSdkResponse);
-    jest.mocked(serializeTransaction).mockReturnValue(mockSerializedTx);
+    jest.mocked(toHex).mockReturnValue(mockSerializedTx);
   });
 
   it("should craft transaction by mapping intent, calling SDK and serializing response", async () => {
@@ -34,6 +34,7 @@ describe("craftTransaction", () => {
       currency: mockCurrency,
       txIntent: mockIntent,
       viewKey: mockViewKey,
+      feeConfiguration: null,
     });
 
     expect(result).toEqual({ transaction: mockSerializedTx });
@@ -44,21 +45,24 @@ describe("craftTransaction", () => {
       currency: mockCurrency,
       intent: mockMappedIntent,
       viewKey: mockViewKey,
+      feeConfiguration: null,
     });
-    expect(serializeTransaction).toHaveBeenCalledTimes(1);
-    expect(serializeTransaction).toHaveBeenCalledWith(mockSdkResponse);
+    expect(toHex).toHaveBeenCalledTimes(1);
+    expect(toHex).toHaveBeenCalledWith(mockSdkResponse);
   });
 
   it("should omit viewKey from request when not provided", async () => {
     await craftTransaction({
       currency: mockCurrency,
       txIntent: mockIntent,
+      feeConfiguration: null,
     });
 
     expect(sdkClient.createRequestFromIntent).toHaveBeenCalledTimes(1);
     expect(sdkClient.createRequestFromIntent).toHaveBeenCalledWith({
       currency: mockCurrency,
       intent: mockMappedIntent,
+      feeConfiguration: null,
     });
   });
 
@@ -70,6 +74,7 @@ describe("craftTransaction", () => {
         currency: mockCurrency,
         txIntent: mockIntent,
         viewKey: mockViewKey,
+        feeConfiguration: null,
       }),
     ).rejects.toThrow("sdk error");
   });
