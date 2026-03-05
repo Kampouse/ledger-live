@@ -121,7 +121,6 @@
 "@ledgerhq/coin-tester": minor
 "@ledgerhq/device-core": minor
 "@ledgerhq/live-config": minor
-"@ledgerhq/live-github-bot": minor
 "@ledgerhq/client-ids": minor
 "@ledgerhq/web-tools": minor
 "@ledgerhq/evm-tools": minor
