@@ -52,3 +52,24 @@ test.describe("Identities migration from legacy user", () => {
     },
   );
 });
+
+test.describe("App namespace allow list", () => {
+  test.use({ userdata: "app-allowlist-cleanup" });
+
+  test(
+    "invalid keys in app.json are dropped on load and not written back",
+    { tag: ["@smoke", "@NanoSP", "@NanoX", "@LNS"] },
+    async ({ app, userdataFile }) => {
+      await app.layout.goToSettings();
+
+      await app.portfolio.expectIdentitiesPersistedInAppJson(userdataFile, 15000);
+
+      const content = await readFile(userdataFile, "utf-8");
+      const parsed = JSON.parse(content);
+      expect(parsed.data).toBeDefined();
+      expect(parsed.data._this_is_not_valid_field_).toBeUndefined();
+      expect(parsed.data.user).toBeUndefined();
+      expect(parsed.data.identities).toBeDefined();
+    },
+  );
+});
