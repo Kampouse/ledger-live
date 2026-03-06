@@ -18,7 +18,6 @@ const ZCASH_MAX_BATCH_SIZE = 100;
 // Lazy load zcash-shielded only when needed for Zcash currency
 // The module is cached to avoid reloading on subsequent calls
 let zcashShieldedModuleCache: Promise<{
-  default: typeof import("@ledgerhq/zcash-shielded/ZCash");
   ZCash: typeof ZCash;
 }> | null = null;
 
