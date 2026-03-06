@@ -1,6 +1,6 @@
 import { getCryptoCurrencyById } from "@ledgerhq/cryptoassets";
-import { findFamilyConfigById } from "../../familyConfig";
-import { Observable } from "rxjs";
+import { findFamilyConfigById, zcashSyncShielded } from "../../familyConfig";
+import { firstValueFrom, Observable } from "rxjs";
 
 describe("findFamilyConfigById", () => {
   test("selects Bitcoin family config settings without optional sync method", () => {
@@ -40,5 +40,32 @@ describe("findFamilyConfigById", () => {
     }
 
     expect.assertions(3);
+  });
+});
+
+describe("zcashSyncShielded", () => {
+  test("throws an error when ufvk is missing", async () => {
+    const currency = getCryptoCurrencyById("zcash");
+    const obs = zcashSyncShielded(
+      {
+        currency,
+        address: "",
+        index: 0,
+        derivationPath: "",
+        derivationMode: "",
+      },
+      {
+        paginationConfig: {
+          operationsPerAccountId: undefined,
+          operations: undefined,
+        },
+      },
+    );
+
+    expect(obs).toBeInstanceOf(Observable);
+
+    await expect(firstValueFrom(obs)).rejects.toThrow(
+      "Missing unified full viewing key (ufvk) for ZCash shielded sync",
+    );
   });
 });

@@ -22,41 +22,42 @@ let zcashShieldedModuleCache: Promise<{
 }> | null = null;
 
 const getZcashShieldedModule = () => {
-  if (!zcashShieldedModuleCache) {
-    zcashShieldedModuleCache = import("@ledgerhq/zcash-shielded/ZCash");
-  }
+  zcashShieldedModuleCache ??= import("@ledgerhq/zcash-shielded/ZCash");
   return zcashShieldedModuleCache;
 };
 
-const familyConfigsById: Partial<Record<CryptoCurrencyId, FamilyConfig>> = {
-  zcash: {
-    sync: (acc: AccountShapeInfo<ZcashAccount>, _syncConfig: SyncConfig) => {
-      return defer(() => {
-        const zcashModule = getZcashShieldedModule();
+export const zcashSyncShielded = (
+  acc: AccountShapeInfo<ZcashAccount>,
+  _syncConfig: SyncConfig,
+) => {
+  return defer(() =>
+    from(getZcashShieldedModule()).pipe(
+      mergeMap(zcashModule => {
         const viewingKey = acc.initialAccount?.privateInfo?.ufvk;
-
         if (!viewingKey) {
           throw new Error("Missing unified full viewing key (ufvk) for ZCash shielded sync");
         }
 
-        return from(zcashModule).pipe(
-          mergeMap(module => {
-            const zcash = new module.ZCash({
-              nodeUrl: ZCASH_JSON_RPC_SERVER_MAINNET,
-            });
+        const zcash = new zcashModule.ZCash({
+          nodeUrl: ZCASH_JSON_RPC_SERVER_MAINNET,
+        });
 
-            return zcash.syncShielded({
-              startBlockHeight: acc.initialAccount?.blockHeight || 0,
-              viewingKey,
-              maxBatchSize: ZCASH_MAX_BATCH_SIZE,
-            });
-          }),
-        );
-      });
-    },
-  },
+        return zcash.syncShielded({
+          startBlockHeight: acc.initialAccount?.blockHeight || 0,
+          viewingKey,
+          maxBatchSize: ZCASH_MAX_BATCH_SIZE,
+        });
+      }),
+    ),
+  );
 };
 
 export const findFamilyConfigById = (
   cryptoCurrencyId: CryptoCurrencyId,
-): FamilyConfig | undefined => familyConfigsById[cryptoCurrencyId];
+): FamilyConfig | undefined => {
+  if (cryptoCurrencyId === "zcash") {
+    return {
+      sync: zcashSyncShielded,
+    };
+  }
+};
