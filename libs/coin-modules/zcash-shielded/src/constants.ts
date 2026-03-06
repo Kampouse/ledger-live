@@ -4,6 +4,8 @@ import { ZcashPrivateInfo } from "./types";
 export const ZCASH_LOG_TYPE = "zcash-shielded";
 export const ZCASH_JSON_RPC_SERVER_TESTNET =
   "https://explorers.api.vault.ledger-test.com/nodes/zec_testnet/zaino/jsonrpc";
+export const ZCASH_JSON_RPC_SERVER_MAINNET =
+  "https://explorers.api.vault.ledger-test.com/nodes/zec_testnet/zaino/jsonrpc";
 export const ZCASH_ACTIVATION_DATE = new Date("2016-10-28");
 export const ZCASH_ACTIVATION_DATE_STRING = "2016-10-28";
 export const ZCASH_OUTDATED_SYNC_INTERVAL_MINUTES = 2;
