@@ -17,15 +17,15 @@ const ZCASH_MAX_BATCH_SIZE = 100;
 
 // Lazy load zcash-shielded only when needed for Zcash currency
 // The module is cached to avoid reloading on subsequent calls
-let zcashShieldedModule: Promise<{
+let zcashShieldedModuleCache: Promise<{
   default: typeof import("@ledgerhq/zcash-shielded/ZCash"); ZCash: typeof ZCash;
 }> | null = null;
 
 const getZcashShieldedModule = () => {
-  if (!zcashShieldedModule) {
-    zcashShieldedModule = import("@ledgerhq/zcash-shielded/ZCash");
+  if (!zcashShieldedModuleCache) {
+    zcashShieldedModuleCache = import("@ledgerhq/zcash-shielded/ZCash");
   }
-  return zcashShieldedModule;
+  return zcashShieldedModuleCache;
 };
 
 const familyConfigsById: Partial<Record<CryptoCurrencyId, FamilyConfig>> = {
@@ -36,11 +36,11 @@ const familyConfigsById: Partial<Record<CryptoCurrencyId, FamilyConfig>> = {
         const viewingKey = acc.initialAccount?.privateInfo?.ufvk;
 
         if (!zcashModule) {
-            throw new Error("Could not load zcash-shielded")
+            throw new Error("Could not dynamically load zcash-shielded module")
         }
 
         if (!viewingKey) {
-            throw new Error("Missing ufvk");
+            throw new Error("Missing unified full viewing key (ufvk) for ZCash shielded sync");
         }
 
         return from(zcashModule).pipe(
