@@ -4,8 +4,8 @@ import { decrypt_tx, DecryptedTransaction } from "@ledgerhq/zcash-decrypt";
 import { Block, JsonRpcClient } from "./jsonRpcClient";
 import { toShieldedTransaction } from "./shieldedTransaction";
 import { Observable, Subscriber, TeardownLogic } from "rxjs";
-import { ShieldedTransaction } from "./types";
-import { LOG_TYPE } from "./constants";
+import type { ShieldedTransaction } from "./types";
+import { ZCASH_LOG_TYPE } from "./constants";
 
 /**
  * ZCash API
@@ -121,7 +121,7 @@ export class ZCash {
     try {
       return decrypt_tx(rawHexTransaction, viewingKey);
     } catch (error) {
-      log(LOG_TYPE, "error: failed to decrypt transaction", error);
+      log(ZCASH_LOG_TYPE, "error: failed to decrypt transaction", error);
     }
   }
 
@@ -133,14 +133,14 @@ export class ZCash {
    */
   async findBlockHeight(timestamp: number): Promise<number | undefined> {
     if (timestamp < 0 || !Number.isFinite(timestamp)) {
-      log(LOG_TYPE, `error: findBlockHeight invalid timestamp: ${timestamp}`);
+      log(ZCASH_LOG_TYPE, `error: findBlockHeight invalid timestamp: ${timestamp}`);
       return undefined;
     }
 
     const maxHeight = await this.jsonRpcClient.getBlockCount();
     if (maxHeight === undefined) {
       log(
-        LOG_TYPE,
+        ZCASH_LOG_TYPE,
         "error: findBlockHeight failed to fetch block count from RPC node (getBlockCount returned undefined).",
       );
       return;
@@ -159,7 +159,7 @@ export class ZCash {
       const block = await this.jsonRpcClient.getBlock(mid.toString());
 
       if (!block) {
-        log(LOG_TYPE, `Block ${mid} not found.`);
+        log(ZCASH_LOG_TYPE, `Block ${mid} not found.`);
         return;
       }
 
@@ -211,13 +211,13 @@ export class ZCash {
 
       // 0. validate args
       if (startBlockHeight < 0) {
-        log(LOG_TYPE, "error: invalid negative arg startBlockHeight");
+        log(ZCASH_LOG_TYPE, "error: invalid negative arg startBlockHeight");
         subscriber.error("error: invalid negative arg startBlockHeight");
         return;
       }
 
       if (maxBatchSize <= 0) {
-        log(LOG_TYPE, "error: invalid negative or zero arg maxBatchSize");
+        log(ZCASH_LOG_TYPE, "error: invalid negative or zero arg maxBatchSize");
         subscriber.error("error: invalid negative or zero arg maxBatchSize");
         return;
       }
@@ -225,7 +225,7 @@ export class ZCash {
       // 1. get end block height before the start of the cycle
       let endBlockHeight = await this.jsonRpcClient.getBlockCount();
       if (endBlockHeight === undefined) {
-        log(LOG_TYPE, "error: could not retrieve the last block");
+        log(ZCASH_LOG_TYPE, "error: could not retrieve the last block");
         subscriber.error("error: could not retrieve the last block");
         return;
       }
@@ -239,7 +239,7 @@ export class ZCash {
         if (blockHeight === endBlockHeight) {
           endBlockHeight = await this.jsonRpcClient.getBlockCount();
           if (endBlockHeight === undefined) {
-            log(LOG_TYPE, "error: could not retrieve the last block");
+            log(ZCASH_LOG_TYPE, "error: could not retrieve the last block");
             subscriber.error("error: could not retrieve the last block");
             break;
           }
@@ -248,7 +248,7 @@ export class ZCash {
         // 3. get current block
         const block = await this.jsonRpcClient.getBlock(blockHeight.toString());
         if (!block) {
-          log(LOG_TYPE, `error: invalid block height ${blockHeight}`);
+          log(ZCASH_LOG_TYPE, `error: invalid block height ${blockHeight}`);
           break;
         }
 
@@ -286,7 +286,7 @@ const calculateShieldedBalance = (shieldedTxs: ShieldedTransaction[]): BigNumber
         shieldedBalance = shieldedBalance.minus(output.amount);
       } else if (output.transfer_type === "internal") {
         // NOTE: ignore internal tx
-        log(LOG_TYPE, `warn: skipped internal orchard output`);
+        log(ZCASH_LOG_TYPE, `warn: skipped internal orchard output`);
       }
     }
   }

@@ -5,9 +5,9 @@
  */
 import ZCash from "../src/ZCash";
 import { JsonRpcClient } from "../src/jsonRpcClient";
-import { JSON_RPC_SERVER } from "../src/constants";
+import { ZCASH_JSON_RPC_SERVER } from "../src/constants";
 
-const nodeUrl = JSON_RPC_SERVER;
+const nodeUrl = ZCASH_JSON_RPC_SERVER;
 
 describe("ZCash integration (real RPC)", () => {
   describe("getBlockCount", () => {

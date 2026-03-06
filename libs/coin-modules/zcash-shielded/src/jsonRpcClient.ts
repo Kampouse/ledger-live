@@ -1,6 +1,6 @@
 import network from "@ledgerhq/live-network";
 import { log } from "@ledgerhq/logs";
-import { LOG_TYPE } from "./constants";
+import { ZCASH_LOG_TYPE } from "./constants";
 
 type JsonRpcRequestArgs = {
   method: string;
@@ -137,15 +137,15 @@ export class JsonRpcClient {
 
       data = response.data;
     } catch (err) {
-      log(LOG_TYPE, "error: Network error");
+      log(ZCASH_LOG_TYPE, "error: Network error");
       throw err;
     }
 
     if ("error" in data) {
       const message = data.error.message ?? "unknown error";
-      log(LOG_TYPE, `error: Zcash RPC ${args.method} failed - ${message}`);
+      log(ZCASH_LOG_TYPE, `error: Zcash RPC ${args.method} failed - ${message}`);
     } else if (data.result === undefined || data.result === null) {
-      log(LOG_TYPE, `error: Zcash RPC ${args.method} returned no result`);
+      log(ZCASH_LOG_TYPE, `error: Zcash RPC ${args.method} returned no result`);
     } else {
       return data.result;
     }
@@ -169,7 +169,7 @@ export class JsonRpcClient {
     }
 
     if (typeof result !== "number") {
-      log(LOG_TYPE, "error: Zcash RPC getblockcount returned non-numeric result");
+      log(ZCASH_LOG_TYPE, "error: Zcash RPC getblockcount returned non-numeric result");
       return undefined;
     }
 
