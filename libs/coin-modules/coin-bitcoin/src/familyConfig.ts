@@ -1,6 +1,7 @@
 import { defer, from, mergeMap, Observable } from "rxjs";
 import type { CryptoCurrencyId } from "@ledgerhq/types-cryptoassets";
 import type { SyncedShielded, ZCash } from "@ledgerhq/zcash-shielded/ZCash";
+import { ZCASH_JSON_RPC_SERVER } from "@ledgerhq/zcash-shielded/constants";
 import type { AccountShapeInfo } from "@ledgerhq/coin-framework/bridge/jsHelpers";
 import type { SyncConfig } from "@ledgerhq/types-live";
 import type { BitcoinAccount, ZcashAccount } from "./types";
@@ -27,7 +28,7 @@ const getZcashShieldedModule = () => {
   return zcashShieldedModule;
 };
 
-const familyConfigsById: Record<CryptoCurrencyId, FamilyConfig> = {
+const familyConfigsById: Partial<Record<CryptoCurrencyId, FamilyConfig>> = {
   zcash: {
     sync: (acc: AccountShapeInfo<ZcashAccount>, _syncConfig: SyncConfig) => {
       return defer(() => {
@@ -45,7 +46,7 @@ const familyConfigsById: Record<CryptoCurrencyId, FamilyConfig> = {
         return from(zcashModule).pipe(
           mergeMap(module => {
             const zcash = new module.ZCash({
-              nodeUrl: "http://localhost:18232",
+              nodeUrl: ZCASH_JSON_RPC_SERVER,
             });
 
             return zcash.syncShielded({
