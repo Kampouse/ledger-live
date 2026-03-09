@@ -53,5 +53,30 @@ export const normalizeAndSubtract = (
   const feeValue = fee || BigNumber(0);
   const balanceInWei = balance.multipliedBy(1e12);
 
-  return balanceInWei.minus(feeValue).dividedBy(1e12);
+  return balanceInWei.minus(feeValue);
+};
+
+/**
+ * Converts fee value from Wei (18 decimals) to the target token's decimals.
+ * This is needed for display purposes when the fee currency has different decimals than 18.
+ *
+ * @param feeInWei - Fee value in Wei (18 decimals)
+ * @param targetDecimals - Target decimals (e.g., 6 for USDC, 18 for CELO)
+ * @returns Fee value adjusted to target decimals
+ *
+ * @example
+ * // For USDC (6 decimals): 1000000000000000000 Wei -> 1000000 (6 decimals)
+ * convertFeeDecimals(new BigNumber("1000000000000000000"), 6)
+ * // Returns: BigNumber("1000000")
+ */
+export const convertFeeDecimals = (feeInWei: BigNumber, targetDecimals: number): BigNumber => {
+  // Native CELO has 18 decimals, so no conversion needed
+  if (targetDecimals === 18) {
+    return feeInWei;
+  }
+
+  // Convert from 18 decimals to target decimals
+  // e.g., for 6 decimals: divide by 10^(18-6) = 10^12
+  const decimalDifference = 18 - targetDecimals;
+  return feeInWei.dividedBy(new BigNumber(10).pow(decimalDifference));
 };

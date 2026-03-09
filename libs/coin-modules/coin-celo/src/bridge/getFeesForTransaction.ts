@@ -11,7 +11,6 @@ import { celoKit } from "../network/sdk";
 import type { CeloAccount, RevokeTxo, Transaction } from "../types";
 import buildTransaction from "./buildTransaction";
 import { valueToHex } from "./utils";
-import { TransactionTypes } from "@celo/connect/lib/types";
 
 const getFeesForTransaction = async ({
   account,
@@ -157,9 +156,6 @@ const getFeesForTransaction = async ({
           }
         : {}),
     };
-    if (transaction.feeCurrency) {
-      celoTransaction.feeCurrency = transaction.feeCurrency;
-    }
 
     gas = Number(
       (

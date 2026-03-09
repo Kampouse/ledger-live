@@ -38,7 +38,12 @@ export const estimateMaxSpendable: AccountBridge<
 
   if (fromTokenAccount) {
     return shouldSubtractFee
-      ? BigNumber.max(0, normalizeAndSubtract(account.spendableBalance, fees))
+      ? BigNumber.max(
+          0,
+          normalizeAndSubtract(account.spendableBalance, fees).dividedBy(
+            new BigNumber(10).pow(18 - (tokenAccount?.token?.units[0].magnitude ?? 6)),
+          ),
+        )
       : tokenAccount.spendableBalance;
   } else {
     // Native CELO transfer

@@ -136,9 +136,7 @@ export type CeloPreloadData = {
   validatorGroups: CeloValidatorGroup[];
 };
 
-export type TransactionStatus = TransactionStatusCommon & {
-  feeCurrencyAccount?: TokenAccount | null | undefined;
-};
+export type TransactionStatus = TransactionStatusCommon;
 
 export type TransactionStatusRaw = TransactionStatusCommonRaw;
 

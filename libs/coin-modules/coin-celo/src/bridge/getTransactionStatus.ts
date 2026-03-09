@@ -14,7 +14,7 @@ import { CeloAllFundsWarning } from "../errors";
 import { getPendingStakingOperationAmounts, getVote } from "../logic";
 import { celoKit } from "../network/sdk";
 import { CeloAccount, Transaction, TransactionStatus } from "../types";
-import { isSameTokenAsFee } from "./utils";
+import { isSameTokenAsFee, convertFeeDecimals } from "./utils";
 
 const kit = celoKit();
 
@@ -86,7 +86,23 @@ export const getTransactionStatus: AccountBridge<
     }
   }
 
-  const totalSpent = amount.plus(estimatedFees);
+  // Determine if we're paying fees in the same currency we're sending
+  const payingFeesInSameCurrency = isSameTokenAsFee(
+    isTokenTransaction,
+    tokenAccount?.token?.contractAddress,
+    transaction.feeCurrencyUnwrapped,
+  );
+
+  // Convert fees to token's decimals if needed for totalSpent calculation
+  let feesForTotalSpent = estimatedFees;
+  if (payingFeesInSameCurrency && isTokenTransaction && tokenAccount) {
+    // Both amount and fees need to be in the same decimal scale
+    // Fees are in Wei (18 decimals), amount is in token decimals
+    feesForTotalSpent = convertFeeDecimals(estimatedFees, tokenAccount.token.units[0].magnitude);
+  }
+
+  // Calculate totalSpent - only add fees if paying in the same currency
+  const totalSpent = payingFeesInSameCurrency ? amount.plus(feesForTotalSpent) : amount;
 
   if (transaction.mode === "unlock" || transaction.mode === "vote") {
     if (!errors.amount && totalNonVotingLockedBalance && amount.gt(totalNonVotingLockedBalance)) {
@@ -97,14 +113,21 @@ export const getTransactionStatus: AccountBridge<
     if (!errors.amount && revoke?.amount && amount.gt(revoke.amount))
       errors.amount = new NotEnoughBalance();
   } else {
-    if (!errors.amount && totalSpent.gt(totalSpendableBalance)) {
+    if (!errors.amount && payingFeesInSameCurrency && totalSpent.gt(totalSpendableBalance)) {
+      errors.amount = new NotEnoughBalance();
+    } else if (!errors.amount && !payingFeesInSameCurrency && amount.gt(totalSpendableBalance)) {
       errors.amount = new NotEnoughBalance();
     }
   }
 
-  if (!errors.amount && totalSpendableBalance.lt(estimatedFees)) {
+  if (!errors.amount && payingFeesInSameCurrency && totalSpendableBalance.lt(estimatedFees)) {
     errors.amount = new NotEnoughBalance();
   }
+
+  // Convert fees to the correct decimals for display if using a non-native fee currency
+  const displayFees = transaction.feeCurrencyAccount
+    ? convertFeeDecimals(estimatedFees, transaction.feeCurrencyAccount.token.units[0].magnitude)
+    : estimatedFees;
 
   if (transaction.mode === "send") {
     if (!transaction.recipient && !errors.recipient) {
@@ -115,27 +138,24 @@ export const getTransactionStatus: AccountBridge<
       });
     }
 
-    const insufficientBalance =
-      totalSpent.gt(totalSpendableBalance) || totalSpendableBalance.lt(estimatedFees);
+    const insufficientBalance = payingFeesInSameCurrency
+      ? totalSpent.gt(totalSpendableBalance) || totalSpendableBalance.lt(estimatedFees)
+      : amount.gt(totalSpendableBalance);
     if (!errors.amount && insufficientBalance) {
       errors.amount = new NotEnoughBalance();
     }
 
     if (isTokenTransaction) {
-      const shouldSumFeeForTotalSpent = isSameTokenAsFee(
-        isTokenTransaction,
-        tokenAccount?.token?.contractAddress,
-        transaction.feeCurrencyUnwrapped,
-      );
-
+      // For token transactions, totalSpent depends on whether fees are in the same token
+      // If fees are in a different token, we can only show the amount (can't add different currencies)
+      // If fees are in the same token, show amount + fees (both already in token's decimals)
       return {
         errors,
         warnings,
-        estimatedFees,
+        estimatedFees: displayFees,
         amount,
-        totalSpent: shouldSumFeeForTotalSpent
-          ? amount.multipliedBy(1e12).plus(estimatedFees)
-          : totalSpent,
+        totalSpent,
+        feeCurrencyAccount: transaction.feeCurrencyAccount,
       };
     }
   }
@@ -143,7 +163,7 @@ export const getTransactionStatus: AccountBridge<
   return {
     errors,
     warnings,
-    estimatedFees,
+    estimatedFees: displayFees,
     amount,
     totalSpent,
     feeCurrencyAccount: transaction.feeCurrencyAccount,
