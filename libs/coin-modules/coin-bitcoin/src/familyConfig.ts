@@ -26,10 +26,7 @@ const getZcashShieldedModule = () => {
   return zcashShieldedModuleCache;
 };
 
-export const zcashSyncShielded = (
-  acc: AccountShapeInfo<ZcashAccount>,
-  _syncConfig: SyncConfig,
-) => {
+export const zcashSyncShielded = (acc: AccountShapeInfo<ZcashAccount>, _syncConfig: SyncConfig) => {
   return defer(() =>
     from(getZcashShieldedModule()).pipe(
       mergeMap(zcashModule => {
