@@ -19,7 +19,7 @@ import { shallowAccountsSelector } from "~/reducers/accounts";
 import { useOpenStakeDrawer } from "LLM/features/Stake";
 import { useOpenReceiveDrawer } from "LLM/features/Receive";
 import { useOpenSwap } from "LLM/features/Swap";
-import { useOpenBuy } from "LLM/features/Buy";
+import { useOpenBuySell } from "LLM/features/Buy";
 
 export type QuickAction = {
   disabled: boolean;
@@ -56,7 +56,7 @@ function useQuickActions({ currency, accounts }: QuickActionProps = {}) {
   const isPtxServiceCtaExchangeDrawerDisabled = !(ptxServiceCtaExchangeDrawer?.enabled ?? true);
 
   const canBeBought = !currency || isCurrencyAvailable(currency.id, "onRamp");
-  const canBeSold = !currency || currency.id === "bitcoin";
+  const canBeSold = !currency || isCurrencyAvailable(currency.id, "offRamp");
 
   const {
     getCanStakeUsingLedgerLive,
@@ -108,7 +108,10 @@ function useQuickActions({ currency, accounts }: QuickActionProps = {}) {
   });
 
   const { handleOpenSwap } = useOpenSwap({ currency, sourceScreenName: route.name });
-  const { handleOpenBuy } = useOpenBuy({ currency, sourceScreenName: route.name });
+  const { handleOpenBuySell } = useOpenBuySell({
+    currency,
+    sourceScreenName: route.name,
+  });
 
   const quickActionsList = useMemo(() => {
     const list: Partial<Record<Actions, QuickAction>> = {
@@ -138,7 +141,7 @@ function useQuickActions({ currency, accounts }: QuickActionProps = {}) {
     if (canBeBought) {
       list.BUY = {
         disabled: isPtxServiceCtaExchangeDrawerDisabled || readOnlyModeEnabled,
-        customHandler: handleOpenBuy,
+        customHandler: () => handleOpenBuySell("buy"),
         icon: IconsLegacy.PlusMedium,
       };
     }
@@ -146,13 +149,7 @@ function useQuickActions({ currency, accounts }: QuickActionProps = {}) {
     if (canBeSold) {
       list.SELL = {
         disabled: isPtxServiceCtaExchangeDrawerDisabled || readOnlyModeEnabled || !hasCurrency,
-        route: [
-          NavigatorName.Exchange,
-          {
-            screen: ScreenName.ExchangeSell,
-            params: { defaultCurrencyId: currency?.id },
-          },
-        ],
+        customHandler: () => handleOpenBuySell("sell"),
         icon: IconsLegacy.MinusMedium,
       };
     }
@@ -211,7 +208,7 @@ function useQuickActions({ currency, accounts }: QuickActionProps = {}) {
     isPtxServiceCtaExchangeDrawerDisabled,
     hasFunds,
     handleOpenSwap,
-    handleOpenBuy,
+    handleOpenBuySell,
     canBeBought,
     canBeSold,
     partnerStakeRoute,
