@@ -3,7 +3,7 @@
  * Run only locally: pnpm test-integ
  * Not run in CI (pnpm test ignores *.integ.test.ts).
  */
-import ZCash from "../src/ZCash";
+import { ZCash } from "../src/ZCash";
 import { JsonRpcClient } from "../src/jsonRpcClient";
 import { ZCASH_JSON_RPC_SERVER_TESTNET } from "../src/constants";
 
