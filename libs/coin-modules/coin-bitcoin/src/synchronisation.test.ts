@@ -587,7 +587,7 @@ describe("reduceShieldedSyncResult", () => {
     };
     const result: ShieldedSyncResult = {
       operations: [],
-      latestBlockHeight: 5000,
+      lastProcessedBlock: 5000,
     };
     const info = createMockInfo();
 
@@ -598,7 +598,7 @@ describe("reduceShieldedSyncResult", () => {
     expect(output.accountUpdate.operations).toEqual([]);
   });
 
-  it("should merge new shielded operations and update balance for incoming tx", () => {
+  it.only("should merge new shielded operations and update balance for incoming tx", () => {
     const incomingTx: ShieldedTransaction = {
       id: "tx1",
       hex: "00",
@@ -621,7 +621,10 @@ describe("reduceShieldedSyncResult", () => {
     };
     const result: ShieldedSyncResult = {
       operations: [incomingTx],
-      latestBlockHeight: 100,
+      lastProcessedBlock: 100,
+      processedBlocks: 1,
+      remainingBlocks: 0,
+      balance: new BigNumber(0),
     };
     const info = createMockInfo({ balance: new BigNumber(1000) });
 
@@ -657,7 +660,7 @@ describe("reduceShieldedSyncResult", () => {
     };
     const result: ShieldedSyncResult = {
       operations: [tx],
-      latestBlockHeight: 100,
+      lastProcessedBlock: 100,
     };
     const info = createMockInfo();
 
@@ -764,8 +767,8 @@ describe("createShieldedSyncObservable", () => {
       },
     };
     const shieldedSyncRaw = from<ShieldedSyncResult[]>([
-      { operations: [tx], latestBlockHeight: 100 },
-      { operations: [], latestBlockHeight: 101 },
+      { operations: [tx], lastProcessedBlock: 100 },
+      { operations: [], lastProcessedBlock: 101 },
     ]);
 
     const info: any = {

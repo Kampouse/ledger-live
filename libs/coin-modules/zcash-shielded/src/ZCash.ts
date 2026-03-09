@@ -16,11 +16,12 @@ export type SyncEstimatedTime = {
   minutes: number;
 };
 
-export type SyncedShielded = {
+export type ShieldedSyncResult = {
   balance: BigNumber;
   processedBlocks: number;
   remainingBlocks: number;
-  lastProcessed: number | undefined;
+  lastProcessedBlock?: number;
+  operations: ShieldedTransaction[];
 };
 
 type SyncShieldedArgs = {
@@ -188,9 +189,9 @@ export class ZCash {
    *    viewingKey: string
    *    maxBatchSize: number
    * }} args, Block, the UFVK - unified full viewing key, and max batch size.
-   * @returns {Observable<SyncedShielded>} the current synced shielded context.
+   * @returns {Observable<ShieldedSyncResult>} the current synced shielded context.
    */
-  syncShielded(args: SyncShieldedArgs): Observable<SyncedShielded> {
+  syncShielded(args: SyncShieldedArgs): Observable<ShieldedSyncResult> {
     return new Observable((subscriber): TeardownLogic => {
       this._syncShieldedObsFunc(args)(subscriber).then(
         () => subscriber.complete(),
@@ -200,13 +201,13 @@ export class ZCash {
   }
 
   _syncShieldedObsFunc(args: SyncShieldedArgs) {
-    return async (subscriber: Subscriber<SyncedShielded>) => {
+    return async (subscriber: Subscriber<ShieldedSyncResult>) => {
       const { startBlockHeight, viewingKey, maxBatchSize } = args;
-      const syncedShielded: SyncedShielded = {
+      const syncedShielded: ShieldedSyncResult = {
         balance: new BigNumber(0),
         processedBlocks: 0,
         remainingBlocks: 0,
-        lastProcessed: undefined,
+        operations: [],
       };
 
       // 0. validate args
@@ -255,11 +256,12 @@ export class ZCash {
         // 4. find shielded tx in block
         const shieldedTxs = await this.findShieldedTxsInBlock({ block, viewingKey });
 
-        // 5. update syncedShielded's balance and counters
+        // 5. update syncedShielded's context: balance and counters
+        syncedShielded.operations.push(...shieldedTxs);
         syncedShielded.balance = syncedShielded.balance.plus(calculateShieldedBalance(shieldedTxs));
         syncedShielded.processedBlocks++;
         syncedShielded.remainingBlocks = endBlockHeight - blockHeight;
-        syncedShielded.lastProcessed = block.height;
+        syncedShielded.lastProcessedBlock = block.height;
 
         if (!(syncedShielded.processedBlocks % maxBatchSize) || blockHeight === endBlockHeight) {
           subscriber.next(syncedShielded);

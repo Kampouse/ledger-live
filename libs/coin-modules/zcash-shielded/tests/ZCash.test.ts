@@ -267,7 +267,8 @@ describe("syncShielded", () => {
           balance: new BigNumber(0),
           processedBlocks: expect.any(Number),
           remainingBlocks: expect.any(Number),
-          lastProcessed: expect.any(Number),
+          lastProcessedBlock: expect.any(Number),
+          operations: expect.any(Array),
         }),
       ),
     );
@@ -286,9 +287,20 @@ describe("syncShielded", () => {
 
     expect(steps[steps.length - 1]).toEqual({
       balance: new BigNumber(0.3),
-      lastProcessed: LAST_BLOCK_COUNT,
+      lastProcessedBlock: LAST_BLOCK_COUNT,
       processedBlocks: 6,
       remainingBlocks: 0,
+      operations: [
+        {
+          id: txShieldedOrchard.txid,
+          hex: txShieldedOrchard.hex,
+          blockHeight: blockWithMyTx.height,
+          blockHash: blockWithMyTx.hash,
+          timestamp: blockWithMyTx.time,
+          fee: txShieldedOrchard.orchard.valueBalance,
+          decryptedData: decryptedOrchardData,
+        },
+      ],
     });
   });
 
@@ -324,16 +336,28 @@ describe("syncShielded", () => {
           balance: new BigNumber(0.3),
           processedBlocks: expect.any(Number),
           remainingBlocks: expect.any(Number),
-          lastProcessed: expect.any(Number),
+          lastProcessedBlock: expect.any(Number),
+          operations: expect.any(Array),
         }),
       ),
     );
 
     expect(steps[steps.length - 1]).toEqual({
       balance: new BigNumber(0.3),
-      lastProcessed: LAST_BLOCK_COUNT,
+      lastProcessedBlock: LAST_BLOCK_COUNT,
       processedBlocks: 6,
       remainingBlocks: 0,
+      operations: [
+        {
+          id: txShieldedOrchard.txid,
+          hex: txShieldedOrchard.hex,
+          blockHeight: blockWithMyTx.height,
+          blockHash: blockWithMyTx.hash,
+          timestamp: blockWithMyTx.time,
+          fee: txShieldedOrchard.orchard.valueBalance,
+          decryptedData: decryptedOrchardData,
+        },
+      ],
     });
   });
 
@@ -360,16 +384,28 @@ describe("syncShielded", () => {
           balance: expect.any(BigNumber),
           processedBlocks: expect.any(Number),
           remainingBlocks: expect.any(Number),
-          lastProcessed: expect.any(Number),
+          lastProcessedBlock: expect.any(Number),
+          operations: expect.any(Array),
         }),
       ),
     );
 
-    expect(steps[steps.length - 1]).toMatchObject({
+    expect(steps[steps.length - 1]).toEqual({
       balance: new BigNumber(0.3),
       processedBlocks: 7,
       remainingBlocks: 0,
-      lastProcessed: LAST_BLOCK_COUNT + 1,
+      lastProcessedBlock: LAST_BLOCK_COUNT + 1,
+      operations: [
+        {
+          id: txShieldedOrchard.txid,
+          hex: txShieldedOrchard.hex,
+          blockHeight: blockWithMyTx.height,
+          blockHash: blockWithMyTx.hash,
+          timestamp: blockWithMyTx.time,
+          fee: txShieldedOrchard.orchard.valueBalance,
+          decryptedData: decryptedOrchardData,
+        },
+      ],
     });
   });
 });

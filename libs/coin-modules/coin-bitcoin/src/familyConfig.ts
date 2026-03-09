@@ -1,6 +1,6 @@
 import { defer, from, mergeMap, Observable } from "rxjs";
 import type { CryptoCurrencyId } from "@ledgerhq/types-cryptoassets";
-import type { SyncedShielded, ZCash } from "@ledgerhq/zcash-shielded/ZCash";
+import type { ShieldedSyncResult, ZCash } from "@ledgerhq/zcash-shielded/ZCash";
 import { ZCASH_JSON_RPC_SERVER_MAINNET } from "@ledgerhq/zcash-shielded/constants";
 import type { AccountShapeInfo } from "@ledgerhq/coin-framework/bridge/jsHelpers";
 import type { SyncConfig } from "@ledgerhq/types-live";
@@ -10,7 +10,7 @@ export type FamilyConfig = {
   sync?: (
     acc: AccountShapeInfo<BitcoinAccount>,
     syncConfig: SyncConfig,
-  ) => Observable<SyncedShielded>;
+  ) => Observable<ShieldedSyncResult>;
 };
 
 const ZCASH_MAX_BATCH_SIZE = 100;
@@ -40,7 +40,9 @@ export const zcashSyncShielded = (acc: AccountShapeInfo<ZcashAccount>, _syncConf
         });
 
         return zcash.syncShielded({
-          startBlockHeight: acc.initialAccount?.blockHeight || 0,
+          startBlockHeight: acc.initialAccount?.blockHeight
+            ? acc.initialAccount.blockHeight + 1
+            : 0,
           viewingKey,
           maxBatchSize: ZCASH_MAX_BATCH_SIZE,
         });

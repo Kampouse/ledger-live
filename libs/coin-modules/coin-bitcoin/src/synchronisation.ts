@@ -33,6 +33,7 @@ import {
   ShieldedSyncResult,
 } from "@ledgerhq/zcash-shielded/types";
 import { encodeOperationId } from "@ledgerhq/coin-framework/operation";
+import { getCoinConfig } from "./config";
 
 const TWO_HOUR_MS = 2 * 60 * 60 * 1000;
 const COINBASE_INPUT_PREFIX = "0000000000000000000000000000000000000000000000000000000000000000";
@@ -405,7 +406,7 @@ export function reduceShieldedSyncResult(
       ...accumulated,
       accountUpdate: {
         ...accumulated.accountUpdate,
-        blockHeight: result.latestBlockHeight,
+        blockHeight: result.lastProcessedBlock || accumulated.accountUpdate.blockHeight || 0,
       },
     };
   }
@@ -432,7 +433,7 @@ export function reduceShieldedSyncResult(
     {
       accountId,
       totalOperations: operations.length,
-      latestBlockHeight: result.latestBlockHeight,
+      lastProcessedBlock: result.lastProcessedBlock,
       balance: balance.toString(),
       previousOperations: currentOperations.length,
     },
@@ -445,7 +446,7 @@ export function reduceShieldedSyncResult(
       operationsCount: operations.length,
       balance,
       spendableBalance: balance,
-      blockHeight: result.latestBlockHeight,
+      blockHeight: result.lastProcessedBlock || info.initialAccount?.blockHeight || 0,
     },
   };
 }
@@ -566,13 +567,11 @@ export function buildSyncObservables(
   const shieldedEnabled = isZcash && typeof ufvk === "string" && ufvk.length > 0;
 
   if (syncType & SYNC_TYPE_SHIELDED && shieldedEnabled) {
-    // TODO: Implement shielded sync
-    // const shieldedSyncRaw = getCoinConfig(currency).family.sync?.(info, syncConfig);
-    const shieldedSyncRaw = new Observable<ShieldedSyncResult>(subscriber => {
-      subscriber.next({ operations: [], latestBlockHeight: initialAccount?.blockHeight ?? 0 });
-      subscriber.complete();
-    });
-    syncs.push(createShieldedSyncObservable(info, shieldedSyncRaw));
+    const shieldedSyncRaw = getCoinConfig(currency).family?.sync?.(info, syncConfig);
+
+    if (shieldedSyncRaw) {
+      syncs.push(createShieldedSyncObservable(info, shieldedSyncRaw));
+    }
   }
 
   return { syncs, syncType };

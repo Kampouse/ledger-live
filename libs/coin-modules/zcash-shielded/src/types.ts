@@ -50,11 +50,6 @@ export type ShieldedTransactionRaw = {
   };
 };
 
-export type ShieldedSyncResult = {
-  operations: ShieldedTransaction[];
-  latestBlockHeight: number;
-};
-
 export const ZCASH_SHIELDED_TX_IN_TYPES = ["SHIELDED_TX_SAPLING_IN", "SHIELDED_TX_ORCHARD_IN"];
 
 export const ZCASH_SHIELDED_TX_OUT_TYPES = ["SHIELDED_TX_SAPLING_OUT", "SHIELDED_TX_ORCHARD_OUT"];
