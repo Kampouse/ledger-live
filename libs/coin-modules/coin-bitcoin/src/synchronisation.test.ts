@@ -472,7 +472,7 @@ describe("getTxType", () => {
     expect(getTxType(tx)).toBe("SHIELDED_TX_ORCHARD_OUT");
   });
 
-  it("should return SHIELDED_TX_INTERNAL when transfer_type is internal", () => {
+  it("should return SHIELDED_TX_ORCHARD_INTERNAL when transfer_type is internal", () => {
     const tx: ShieldedTransaction = {
       id: "tx3",
       hex: "00",
@@ -485,10 +485,10 @@ describe("getTxType", () => {
         sapling_outputs: [],
       },
     };
-    expect(getTxType(tx)).toBe("SHIELDED_TX_INTERNAL");
+    expect(getTxType(tx)).toBe("SHIELDED_TX_ORCHARD_INTERNAL");
   });
 
-  it("should return SHIELDED_TX_INTERNAL when decryptedData is undefined", () => {
+  it("should return UNKNOWN when decryptedData is undefined", () => {
     const tx: ShieldedTransaction = {
       id: "tx4",
       hex: "00",
@@ -497,7 +497,7 @@ describe("getTxType", () => {
       timestamp: 1700000003,
       fee: new BigNumber(300),
     };
-    expect(getTxType(tx)).toBe("SHIELDED_TX_INTERNAL");
+    expect(getTxType(tx)).toBe("UNKNOWN");
   });
 });
 
@@ -556,13 +556,26 @@ describe("convertShieldedTransactionsToOperations", () => {
         blockHash: "hash2",
         timestamp: 1700000001,
         fee: new BigNumber(200),
+        decryptedData: {
+          orchard_outputs: [{ amount: 0, memo: "", transfer_type: "internal" }],
+          sapling_outputs: [],
+        },
+      },
+      {
+        id: "tx3",
+        hex: "00",
+        blockHeight: 102,
+        blockHash: "hash3",
+        timestamp: 1700000001,
+        fee: new BigNumber(200),
       },
     ];
     const result = convertShieldedTransactionsToOperations(shieldedTxs, "acc-1");
 
-    expect(result).toHaveLength(2);
+    expect(result).toHaveLength(3);
     expect(result[0].type).toBe("SHIELDED_TX_ORCHARD_OUT");
-    expect(result[1].type).toBe("SHIELDED_TX_INTERNAL");
+    expect(result[1].type).toBe("SHIELDED_TX_ORCHARD_INTERNAL");
+    expect(result[2].type).toBe("UNKNOWN");
   });
 
   it("should return empty array for empty input", () => {

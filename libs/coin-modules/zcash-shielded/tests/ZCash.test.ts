@@ -1,4 +1,4 @@
-import { ZCash, SyncedShielded } from "../src/ZCash";
+import { ZCash, ShieldedSyncResult } from "../src/ZCash";
 import {
   testAccount1,
   blockWithMyTx,
@@ -212,7 +212,7 @@ describe("syncShielded", () => {
         ...args,
       });
 
-      const steps: SyncedShielded[] = [];
+      const steps: ShieldedSyncResult[] = [];
 
       try {
         await syncedShieldedObs.forEach(step => steps.push(step));
@@ -234,7 +234,7 @@ describe("syncShielded", () => {
       viewingKey: testAccount1.viewingKey,
       maxBatchSize: 1,
     });
-    const steps: SyncedShielded[] = [];
+    const steps: ShieldedSyncResult[] = [];
 
     try {
       await syncedShieldedObs.forEach(step => steps.push(step));
@@ -253,7 +253,7 @@ describe("syncShielded", () => {
       viewingKey: "abc456",
       maxBatchSize: 1,
     });
-    const steps: SyncedShielded[] = [];
+    const steps: ShieldedSyncResult[] = [];
 
     await syncedShieldedObs.forEach(value => {
       steps.push(value);
@@ -281,7 +281,7 @@ describe("syncShielded", () => {
       viewingKey: testAccount1.viewingKey,
       maxBatchSize: 1,
     });
-    const steps: SyncedShielded[] = [];
+    const steps: ShieldedSyncResult[] = [];
 
     await syncShieldedObs.forEach(step => steps.push(step));
 
@@ -313,7 +313,7 @@ describe("syncShielded", () => {
       maxBatchSize,
     });
     let processedBlocks = 0;
-    const steps: SyncedShielded[] = [];
+    const steps: ShieldedSyncResult[] = [];
 
     await syncedShieldedObs.forEach(syncedShielded => {
       steps.push(syncedShielded);
@@ -369,7 +369,7 @@ describe("syncShielded", () => {
       maxBatchSize: 3,
     });
 
-    const steps: SyncedShielded[] = [];
+    const steps: ShieldedSyncResult[] = [];
 
     await syncShieldedObs.forEach(value => {
       steps.push(value);

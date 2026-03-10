@@ -226,13 +226,16 @@ const deduplicateOperations = (operations: (BtcOperation | undefined)[]): BtcOpe
 };
 
 export const getTxType = (tx: ShieldedTransaction): OperationType => {
-  if (tx.decryptedData?.orchard_outputs[0].transfer_type === "incoming") {
+  if (tx.decryptedData?.orchard_outputs?.[0]?.transfer_type === "incoming") {
     return "SHIELDED_TX_ORCHARD_IN";
   }
-  if (tx.decryptedData?.orchard_outputs[0].transfer_type === "outgoing") {
+  if (tx.decryptedData?.orchard_outputs?.[0]?.transfer_type === "outgoing") {
     return "SHIELDED_TX_ORCHARD_OUT";
   }
-  return "SHIELDED_TX_INTERNAL";
+  if (tx.decryptedData?.orchard_outputs?.[0]?.transfer_type === "internal") {
+    return "SHIELDED_TX_ORCHARD_INTERNAL";
+  }
+  return "UNKNOWN";
 };
 
 type ShieldedScanAccumulated = {
