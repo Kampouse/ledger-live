@@ -447,7 +447,7 @@ describe("getTxType", () => {
       blockHeight: 100,
       blockHash: "hash1",
       timestamp: 1700000000,
-      fee: 100,
+      fee: new BigNumber(100),
       decryptedData: {
         orchard_outputs: [{ amount: 100, memo: "", transfer_type: "incoming" }],
         sapling_outputs: [],
@@ -463,7 +463,7 @@ describe("getTxType", () => {
       blockHeight: 101,
       blockHash: "hash2",
       timestamp: 1700000001,
-      fee: 200,
+      fee: new BigNumber(200),
       decryptedData: {
         orchard_outputs: [{ amount: 200, memo: "", transfer_type: "outgoing" }],
         sapling_outputs: [],
@@ -479,7 +479,7 @@ describe("getTxType", () => {
       blockHeight: 102,
       blockHash: "hash3",
       timestamp: 1700000002,
-      fee: 50,
+      fee: new BigNumber(50),
       decryptedData: {
         orchard_outputs: [{ amount: 50, memo: "", transfer_type: "internal" }],
         sapling_outputs: [],
@@ -495,7 +495,7 @@ describe("getTxType", () => {
       blockHeight: 103,
       blockHash: "hash4",
       timestamp: 1700000003,
-      fee: 300,
+      fee: new BigNumber(300),
     };
     expect(getTxType(tx)).toBe("SHIELDED_TX_INTERNAL");
   });
@@ -510,7 +510,7 @@ describe("convertShieldedTransactionsToOperations", () => {
         blockHeight: 100,
         blockHash: "blockhash1",
         timestamp: 1700000000,
-        fee: 500,
+        fee: new BigNumber(500),
         decryptedData: {
           orchard_outputs: [{ amount: 1000, memo: "", transfer_type: "incoming" }],
           sapling_outputs: [],
@@ -543,7 +543,7 @@ describe("convertShieldedTransactionsToOperations", () => {
         blockHeight: 100,
         blockHash: "hash1",
         timestamp: 1700000000,
-        fee: 100,
+        fee: new BigNumber(100),
         decryptedData: {
           orchard_outputs: [{ amount: 0, memo: "", transfer_type: "outgoing" }],
           sapling_outputs: [],
@@ -555,7 +555,7 @@ describe("convertShieldedTransactionsToOperations", () => {
         blockHeight: 101,
         blockHash: "hash2",
         timestamp: 1700000001,
-        fee: 200,
+        fee: new BigNumber(200),
       },
     ];
     const result = convertShieldedTransactionsToOperations(shieldedTxs, "acc-1");
@@ -617,7 +617,7 @@ describe("reduceShieldedSyncResult", () => {
       blockHeight: 100,
       blockHash: "hash1",
       timestamp: 1700000000,
-      fee: 100, // ignored for incoming tx
+      fee: new BigNumber(100), // ignored for incoming tx
       decryptedData: {
         orchard_outputs: [{ amount: txAmount, memo: "", transfer_type: "incoming" }],
         sapling_outputs: [],
@@ -663,7 +663,7 @@ describe("reduceShieldedSyncResult", () => {
       blockHeight: 100,
       blockHash: "hash1",
       timestamp: 1700000000,
-      fee: 100, // ignored for incoming tx
+      fee: new BigNumber(100), // ignored for incoming tx
       decryptedData: {
         orchard_outputs: [{ amount: txAmount, memo: "", transfer_type: "incoming" }],
         sapling_outputs: [],
@@ -707,7 +707,7 @@ describe("reduceShieldedSyncResult", () => {
       blockHeight: 100,
       blockHash: "hash1",
       timestamp: 1700000000,
-      fee: 100,
+      fee: new BigNumber(100),
       decryptedData: {
         orchard_outputs: [{ amount: 800, memo: "", transfer_type: "incoming" }],
         sapling_outputs: [],
@@ -832,7 +832,7 @@ describe("createShieldedSyncObservable", () => {
       blockHeight: 100,
       blockHash: "hash1",
       timestamp: 1700000000,
-      fee: 120,
+      fee: new BigNumber(120),
       decryptedData: {
         orchard_outputs: [{ amount: 3710, memo: "", transfer_type: "outgoing" }],
         sapling_outputs: [],
@@ -845,7 +845,7 @@ describe("createShieldedSyncObservable", () => {
       blockHeight: 100,
       blockHash: "hash2",
       timestamp: 1700000000,
-      fee: 70,
+      fee: new BigNumber(70),
       decryptedData: {
         orchard_outputs: [{ amount: 4321, memo: "", transfer_type: "incoming" }],
         sapling_outputs: [],
@@ -858,7 +858,7 @@ describe("createShieldedSyncObservable", () => {
       blockHeight: 101,
       blockHash: "hash3",
       timestamp: 1800000000,
-      fee: 40,
+      fee: new BigNumber(40),
       decryptedData: {
         orchard_outputs: [{ amount: 585, memo: "", transfer_type: "incoming" }],
         sapling_outputs: [],
