@@ -525,6 +525,7 @@
     "src/modularDrawer/utils/type.ts",
     "src/rxjs/operators/throwIf.ts",
     "src/utils/addressUtils.ts",
+    "src/smallValueOperationsThreshold.ts",
     "src/walletSync/getEnvironmentParams.ts"
   ],
   "ignoreUnused": [
