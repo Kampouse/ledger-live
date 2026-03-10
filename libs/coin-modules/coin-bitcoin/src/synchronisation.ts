@@ -399,7 +399,7 @@ export function reduceShieldedSyncResult(
   accountId: string,
 ): ShieldedScanAccumulated {
   const processedIds = new Set(accumulated.processedOperations.map(tx => tx.id));
-  const newTransactions = result.operations.filter(tx => !processedIds.has(tx.id));
+  const newTransactions = result.transactions.filter(tx => !processedIds.has(tx.id));
 
   if (newTransactions.length === 0) {
     return {
@@ -440,7 +440,7 @@ export function reduceShieldedSyncResult(
   );
 
   return {
-    processedOperations: result.operations,
+    processedOperations: result.transactions,
     accountUpdate: {
       operations,
       operationsCount: operations.length,

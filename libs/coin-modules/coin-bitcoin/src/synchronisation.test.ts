@@ -586,8 +586,11 @@ describe("reduceShieldedSyncResult", () => {
       accountUpdate: { operations: [], balance: new BigNumber(0) } as Partial<BitcoinAccount>,
     };
     const result: ShieldedSyncResult = {
-      operations: [],
+      transactions: [],
       lastProcessedBlock: 5000,
+      balance: new BigNumber(0),
+      processedBlocks: 0,
+      remainingBlocks: 0,
     };
     const info = createMockInfo();
 
@@ -620,7 +623,7 @@ describe("reduceShieldedSyncResult", () => {
       } as Partial<BitcoinAccount>,
     };
     const result: ShieldedSyncResult = {
-      operations: [incomingTx],
+      transactions: [incomingTx],
       lastProcessedBlock: 100,
       processedBlocks: 1,
       remainingBlocks: 0,
@@ -659,8 +662,11 @@ describe("reduceShieldedSyncResult", () => {
       } as Partial<BitcoinAccount>,
     };
     const result: ShieldedSyncResult = {
-      operations: [tx],
+      transactions: [tx],
       lastProcessedBlock: 100,
+      balance: new BigNumber(0),
+      processedBlocks: 0,
+      remainingBlocks: 0,
     };
     const info = createMockInfo();
 
@@ -767,8 +773,18 @@ describe("createShieldedSyncObservable", () => {
       },
     };
     const shieldedSyncRaw = from<ShieldedSyncResult[]>([
-      { operations: [tx], lastProcessedBlock: 100 },
-      { operations: [], lastProcessedBlock: 101 },
+      {
+        transactions: [tx], lastProcessedBlock: 100,
+        balance: new BigNumber(0),
+        processedBlocks: 0,
+        remainingBlocks: 0,
+      },
+      {
+        transactions: [], lastProcessedBlock: 101,
+        balance: new BigNumber(0),
+        processedBlocks: 0,
+        remainingBlocks: 0,
+      },
     ]);
 
     const info: any = {

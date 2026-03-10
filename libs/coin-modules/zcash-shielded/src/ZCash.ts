@@ -21,7 +21,7 @@ export type ShieldedSyncResult = {
   processedBlocks: number;
   remainingBlocks: number;
   lastProcessedBlock?: number;
-  operations: ShieldedTransaction[];
+  transactions: ShieldedTransaction[];
 };
 
 type SyncShieldedArgs = {
@@ -207,7 +207,7 @@ export class ZCash {
         balance: new BigNumber(0),
         processedBlocks: 0,
         remainingBlocks: 0,
-        operations: [],
+        transactions: [],
       };
 
       // 0. validate args
@@ -257,7 +257,7 @@ export class ZCash {
         const shieldedTxs = await this.findShieldedTxsInBlock({ block, viewingKey });
 
         // 5. update syncedShielded's context: balance and counters
-        syncedShielded.operations.push(...shieldedTxs);
+        syncedShielded.transactions.push(...shieldedTxs);
         syncedShielded.balance = syncedShielded.balance.plus(calculateShieldedBalance(shieldedTxs));
         syncedShielded.processedBlocks++;
         syncedShielded.remainingBlocks = endBlockHeight - blockHeight;

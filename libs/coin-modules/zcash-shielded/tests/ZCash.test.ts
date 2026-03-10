@@ -268,7 +268,7 @@ describe("syncShielded", () => {
           processedBlocks: expect.any(Number),
           remainingBlocks: expect.any(Number),
           lastProcessedBlock: expect.any(Number),
-          operations: expect.any(Array),
+          transactions: expect.any(Array),
         }),
       ),
     );
@@ -290,7 +290,7 @@ describe("syncShielded", () => {
       lastProcessedBlock: LAST_BLOCK_COUNT,
       processedBlocks: 6,
       remainingBlocks: 0,
-      operations: [
+      transactions: [
         {
           id: txShieldedOrchard.txid,
           hex: txShieldedOrchard.hex,
@@ -337,7 +337,7 @@ describe("syncShielded", () => {
           processedBlocks: expect.any(Number),
           remainingBlocks: expect.any(Number),
           lastProcessedBlock: expect.any(Number),
-          operations: expect.any(Array),
+          transactions: expect.any(Array),
         }),
       ),
     );
@@ -347,7 +347,7 @@ describe("syncShielded", () => {
       lastProcessedBlock: LAST_BLOCK_COUNT,
       processedBlocks: 6,
       remainingBlocks: 0,
-      operations: [
+      transactions: [
         {
           id: txShieldedOrchard.txid,
           hex: txShieldedOrchard.hex,
@@ -385,7 +385,7 @@ describe("syncShielded", () => {
           processedBlocks: expect.any(Number),
           remainingBlocks: expect.any(Number),
           lastProcessedBlock: expect.any(Number),
-          operations: expect.any(Array),
+          transactions: expect.any(Array),
         }),
       ),
     );
@@ -395,7 +395,7 @@ describe("syncShielded", () => {
       processedBlocks: 7,
       remainingBlocks: 0,
       lastProcessedBlock: LAST_BLOCK_COUNT + 1,
-      operations: [
+      transactions: [
         {
           id: txShieldedOrchard.txid,
           hex: txShieldedOrchard.hex,
