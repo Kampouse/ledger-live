@@ -9,7 +9,7 @@ import { track } from "~/renderer/analytics/segment";
 
 jest.mock("@braze/web-sdk", () => ({
   getCachedContentCards: jest.fn(() => ({
-    cards: Cards.map(({ id, ...extras }) => ({ id, extras })),
+    cards: Cards.map(({ id }) => ({ id, extras: brazeExtrasById[id] })),
   })),
   logCardDismissal: jest.fn(),
   logContentCardClick: jest.fn(),
@@ -19,6 +19,17 @@ jest.mock("~/renderer/analytics/segment", () => ({
   ...jest.requireActual("~/renderer/analytics/segment"),
   track: jest.fn(),
 }));
+
+const brazeExtrasById: Record<string, { canvas_name: string; canvas_step_name: string }> = {
+  "0": {
+    canvas_name: "Portfolio Canvas",
+    canvas_step_name: "Portfolio Step",
+  },
+  "1": {
+    canvas_name: "Portfolio Canvas 2",
+    canvas_step_name: "Portfolio Step 2",
+  },
+};
 
 const Cards = [
   {
@@ -97,6 +108,8 @@ describe("PortfolioContentCards", () => {
     act(() => screen.getAllByTestId("portfolio-card-close-button")[1].click());
     expect(logCardDismissal).toHaveBeenCalledWith(asBrazeCard(Cards[1]));
     expect(track).toHaveBeenCalledWith("contentcard_dismissed", {
+      canvas_name: "Portfolio Canvas 2",
+      canvas_step_name: "Portfolio Step 2",
       card: "1",
       page: "Portfolio",
       type: "portfolio_carousel",
@@ -115,6 +128,8 @@ describe("PortfolioContentCards", () => {
       url: Cards[0].id,
     });
     expect(track).toHaveBeenCalledWith("contentcard_clicked", {
+      canvas_name: "Portfolio Canvas",
+      canvas_step_name: "Portfolio Step",
       contentcard: "Foo",
       link: "ledger-live://deep-link",
       campaign: "0",
@@ -125,6 +140,6 @@ describe("PortfolioContentCards", () => {
   });
 });
 
-function asBrazeCard({ id, ...extras }: (typeof Cards)[number]) {
-  return { id, extras };
+function asBrazeCard({ id }: (typeof Cards)[number]) {
+  return { id, extras: brazeExtrasById[id] };
 }

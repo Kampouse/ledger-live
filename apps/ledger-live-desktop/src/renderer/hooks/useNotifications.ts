@@ -70,16 +70,18 @@ export function useNotifications() {
         // eslint-disable-next-line @typescript-eslint/ban-ts-comment
         // @ts-expect-error
         currentCard.url = currentCard.id;
-        if (isTrackedUser) braze.logContentCardClick(currentCard);
+        if (isTrackedUser) {
+          braze.logContentCardClick(currentCard);
+          track("contentcard_clicked", {
+            ...(currentCard?.extras ?? {}),
+            contentcard: card.title,
+            link: card.path || card.url,
+            campaign: card.id,
+            page: "notification_center",
+            location: card.location,
+          });
+        }
       }
-
-      track("contentcard_clicked", {
-        contentcard: card.title,
-        link: card.path || card.url,
-        campaign: card.id,
-        page: "notification_center",
-        location: card.location,
-      });
     },
     [cachedNotifications, isTrackedUser],
   );

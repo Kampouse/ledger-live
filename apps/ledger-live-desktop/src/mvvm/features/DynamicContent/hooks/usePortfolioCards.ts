@@ -27,20 +27,18 @@ export function usePortfolioCards(): UsePortfolioCards {
     index => {
       const slide = portfolioCards[index];
       if (!slide?.id) return;
-
-      if (isTrackedUser) {
-        track("contentcard_dismissed", {
-          card: slide.id,
-          page: "Portfolio",
-          type: "portfolio_carousel",
-          location: slide.location,
-        });
-      }
-
       const currentCard = cachedContentCards.find(card => card.id === slide.id);
+
       if (currentCard) {
         if (isTrackedUser) {
           braze.logCardDismissal(currentCard);
+          track("contentcard_dismissed", {
+            ...currentCard.extras,
+            card: slide.id,
+            page: "Portfolio",
+            type: "portfolio_carousel",
+            location: slide.location,
+          });
         } else if (currentCard.id) {
           dispatch(setDismissedContentCards({ id: currentCard.id, timestamp: Date.now() }));
         }
@@ -57,17 +55,8 @@ export function usePortfolioCards(): UsePortfolioCards {
 
       const slide = portfolioCards.find(card => card.id === cardId);
       if (!slide) return;
-
-      track("contentcard_clicked", {
-        contentcard: slide.title,
-        link: slide.path || slide.url,
-        campaign: cardId,
-        page: "Portfolio",
-        type: "portfolio_carousel",
-        location: slide.location,
-      });
-
       const currentCard = cachedContentCards.find(card => card.id === cardId);
+
       if (!currentCard) return;
       // For some reason braze won't log the click event if the card url is empty
       // Setting it as the card id just to have a dummy non empty value
@@ -75,6 +64,15 @@ export function usePortfolioCards(): UsePortfolioCards {
       // @ts-expect-error
       currentCard.url = currentCard.id;
       braze.logContentCardClick(currentCard as braze.ClassicCard);
+      track("contentcard_clicked", {
+        ...currentCard.extras,
+        contentcard: slide.title,
+        link: slide.path || slide.url,
+        campaign: cardId,
+        page: "Portfolio",
+        type: "portfolio_carousel",
+        location: slide.location,
+      });
     },
     [portfolioCards, cachedContentCards, isTrackedUser],
   );

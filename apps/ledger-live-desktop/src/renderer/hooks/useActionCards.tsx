@@ -41,6 +41,7 @@ const useActionCards = () => {
 
     if (actionCard && !actionCard.isMock) {
       track("contentcard_dismissed", {
+        ...(currentCard?.extras ?? {}),
         contentcard: actionCard.title,
         campaign: actionCard.id,
         page: "Portfolio",
@@ -68,6 +69,7 @@ const useActionCards = () => {
     }
     if (actionCard) {
       track("contentcard_clicked", {
+        ...(currentCard?.extras ?? {}),
         contentcard: actionCard.title,
         link: actionCard.link,
         campaign: actionCard.id,
