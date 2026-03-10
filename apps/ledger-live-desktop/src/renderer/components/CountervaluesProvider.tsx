@@ -8,6 +8,7 @@ import {
   useCountervaluesPolling,
 } from "@ledgerhq/live-countervalues-react";
 import type { CounterValuesStateRaw } from "@ledgerhq/live-countervalues/types";
+import { useGetCounterValueIdsSortedByMarketCapQuery } from "@ledgerhq/live-common/counterValues/state-manager/api";
 import React, { useEffect, useMemo, useRef } from "react";
 import { useDispatch } from "LLD/hooks/redux";
 import { bindActionCreators } from "redux";
@@ -38,6 +39,10 @@ export function useCountervaluesBridge() {
         },
         dispatch,
       ),
+      useMarketcapIds: () => {
+        const { data = [] } = useGetCounterValueIdsSortedByMarketCapQuery();
+        return data;
+      },
       usePollingIsPolling: useCountervaluesPollingIsPolling,
       usePollingTriggerLoad: useCountervaluesPollingTriggerLoad,
       useState: useCountervaluesState,
