@@ -1,5 +1,5 @@
 import { getCryptoCurrencyById } from "@ledgerhq/cryptoassets";
-import { findFamilyConfigById, zcashSyncShielded } from "../../familyConfig";
+import { findFamilyConfigById, zcashSyncShielded } from "./familyConfig";
 import { firstValueFrom, Observable } from "rxjs";
 
 describe("findFamilyConfigById", () => {

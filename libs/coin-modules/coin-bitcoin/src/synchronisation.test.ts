@@ -27,6 +27,7 @@ import { getCryptoCurrencyById } from "@ledgerhq/cryptoassets";
 import type { SyncConfig } from "@ledgerhq/types-live";
 import { SYNC_TYPE_TRANSPARENT, SYNC_TYPE_SHIELDED } from "@ledgerhq/types-live";
 import { firstValueFrom, from } from "rxjs";
+import { setCoinConfig } from "./config";
 
 describe("removeReplaced", () => {
   const baseTx: Omit<BtcOperation, "hash" | "id" | "blockHeight" | "date" | "extra"> = {
@@ -528,7 +529,7 @@ describe("convertShieldedTransactionsToOperations", () => {
       type: "SHIELDED_TX_ORCHARD_IN",
       date: new Date(1700000000), // timestamp in seconds: code uses new Date(tx.timestamp)
       fee: new BigNumber(500),
-      value: new BigNumber(0),
+      value: new BigNumber(1000),
     });
     expect(result[0].id).toContain(accountId);
     expect(result[0].id).toContain("blockhash1");
@@ -583,7 +584,7 @@ describe("reduceShieldedSyncResult", () => {
   it("should return accumulated with blockHeight when no new transactions", () => {
     const accumulated = {
       processedOperations: [] as ShieldedTransaction[],
-      accountUpdate: { operations: [], balance: new BigNumber(0) } as Partial<BitcoinAccount>,
+      accountUpdate: { operations: [], balance: new BigNumber(890) } as Partial<BitcoinAccount>,
     };
     const result: ShieldedSyncResult = {
       transactions: [],
@@ -596,21 +597,29 @@ describe("reduceShieldedSyncResult", () => {
 
     const output = reduceShieldedSyncResult(accumulated, result, info, "acc-1");
 
-    expect(output.processedOperations).toEqual([]);
-    expect(output.accountUpdate.blockHeight).toBe(5000);
-    expect(output.accountUpdate.operations).toEqual([]);
+    expect(output).toMatchObject({
+      processedOperations: [],
+      accountUpdate: {
+        blockHeight: 5000,
+        operations: [],
+        balance: new BigNumber(890),
+      }
+    });
   });
 
-  it.only("should merge new shielded operations and update balance for incoming tx", () => {
+  it("should merge new shielded operations and update balance for incoming tx, using initialAccount as base balance", () => {
+    const initialBalance = new BigNumber(100000);
+    const txAmount = 50000;
+
     const incomingTx: ShieldedTransaction = {
       id: "tx1",
       hex: "00",
       blockHeight: 100,
       blockHash: "hash1",
       timestamp: 1700000000,
-      fee: 100,
+      fee: 100, // ignored for incoming tx
       decryptedData: {
-        orchard_outputs: [{ amount: 50000, memo: "", transfer_type: "incoming" }],
+        orchard_outputs: [{ amount: txAmount, memo: "", transfer_type: "incoming" }],
         sapling_outputs: [],
       },
     };
@@ -618,7 +627,6 @@ describe("reduceShieldedSyncResult", () => {
       processedOperations: [] as ShieldedTransaction[],
       accountUpdate: {
         operations: [] as BtcOperation[],
-        balance: new BigNumber(1000),
         blockHeight: 99,
       } as Partial<BitcoinAccount>,
     };
@@ -627,17 +635,69 @@ describe("reduceShieldedSyncResult", () => {
       lastProcessedBlock: 100,
       processedBlocks: 1,
       remainingBlocks: 0,
-      balance: new BigNumber(0),
+      balance: new BigNumber(49900),
     };
-    const info = createMockInfo({ balance: new BigNumber(1000) });
+    const info = createMockInfo({ balance: new BigNumber(initialBalance) });
 
     const output = reduceShieldedSyncResult(accumulated, result, info, "acc-1");
 
-    expect(output.processedOperations).toHaveLength(1);
+    expect(output).toMatchObject({
+      processedOperations: [incomingTx],
+      accountUpdate: {
+        // Calculated as: info.initialAccount.balance + orchard_outputs.amount.
+        // accumulated.accountUpdate.balance ignored because accumulated.accountBalance.balance is missing.
+        balance: new BigNumber(initialBalance).plus(txAmount),
+        blockHeight: 100,
+      },
+    });
     expect(output.accountUpdate.operations).toHaveLength(1);
-    // Note: convertShieldedTransactionsToOperations sets value to 0, so balance stays at initial
-    expect(output.accountUpdate.balance?.toString()).toBe("1000");
-    expect(output.accountUpdate.blockHeight).toBe(100);
+  });
+
+  it("should merge new shielded operations and update balance for incoming tx, using accumulated balance as base balance", () => {
+    const accumulatedBalance = new BigNumber(1000);
+    const txAmount = 50000;
+
+    const incomingTx: ShieldedTransaction = {
+      id: "tx1",
+      hex: "00",
+      blockHeight: 100,
+      blockHash: "hash1",
+      timestamp: 1700000000,
+      fee: 100, // ignored for incoming tx
+      decryptedData: {
+        orchard_outputs: [{ amount: txAmount, memo: "", transfer_type: "incoming" }],
+        sapling_outputs: [],
+      },
+    };
+    const accumulated = {
+      processedOperations: [] as ShieldedTransaction[],
+      accountUpdate: {
+        operations: [] as BtcOperation[],
+        balance: new BigNumber(accumulatedBalance),
+        blockHeight: 99,
+      } as Partial<BitcoinAccount>,
+    };
+    const result: ShieldedSyncResult = {
+      transactions: [incomingTx],
+      lastProcessedBlock: 100,
+      processedBlocks: 1,
+      remainingBlocks: 0,
+      balance: new BigNumber(49900),
+    };
+    const info = createMockInfo({ balance: new BigNumber(100000) });
+
+    const output = reduceShieldedSyncResult(accumulated, result, info, "acc-1");
+
+    expect(output).toMatchObject({
+      processedOperations: [incomingTx],
+      accountUpdate: {
+        // Calculated as: accumulated.accountUpdate.balance + orchard_outputs.amount.
+        // info.initialAccount.balance ignored because accumulated.accountBalance.balance takes priority.
+        balance: new BigNumber(accumulatedBalance).plus(txAmount),
+        blockHeight: 100,
+      },
+    });
+    expect(output.accountUpdate.operations).toHaveLength(1);
   });
 
   it("should filter out already processed operations by blockHash", () => {
@@ -649,7 +709,7 @@ describe("reduceShieldedSyncResult", () => {
       timestamp: 1700000000,
       fee: 100,
       decryptedData: {
-        orchard_outputs: [{ amount: 100, memo: "", transfer_type: "incoming" }],
+        orchard_outputs: [{ amount: 800, memo: "", transfer_type: "incoming" }],
         sapling_outputs: [],
       },
     };
@@ -657,14 +717,14 @@ describe("reduceShieldedSyncResult", () => {
       processedOperations: [tx],
       accountUpdate: {
         operations: [] as BtcOperation[],
-        balance: new BigNumber(0),
+        balance: new BigNumber(700),
         blockHeight: 100,
       } as Partial<BitcoinAccount>,
     };
     const result: ShieldedSyncResult = {
       transactions: [tx],
       lastProcessedBlock: 100,
-      balance: new BigNumber(0),
+      balance: new BigNumber(56),
       processedBlocks: 0,
       remainingBlocks: 0,
     };
@@ -672,8 +732,14 @@ describe("reduceShieldedSyncResult", () => {
 
     const output = reduceShieldedSyncResult(accumulated, result, info, "acc-1");
 
-    expect(output.accountUpdate.operations).toHaveLength(0);
-    expect(output.accountUpdate.blockHeight).toBe(100);
+    expect(output).toMatchObject({
+      processedOperations: [tx],
+      accountUpdate: {
+        operations: [],
+        blockHeight: 100,
+        balance: new BigNumber(700),
+      },
+    });
   });
 });
 
@@ -760,28 +826,55 @@ describe("createTransparentSyncObservable and performTransparentSync", () => {
 
 describe("createShieldedSyncObservable", () => {
   it("should emit accumulated account updates from shielded sync results", async () => {
-    const tx: ShieldedTransaction = {
+    const tx1: ShieldedTransaction = {
       id: "tx1",
       hex: "00",
       blockHeight: 100,
       blockHash: "hash1",
       timestamp: 1700000000,
-      fee: 100,
+      fee: 120,
       decryptedData: {
-        orchard_outputs: [{ amount: 1000, memo: "", transfer_type: "incoming" }],
+        orchard_outputs: [{ amount: 3710, memo: "", transfer_type: "outgoing" }],
         sapling_outputs: [],
       },
     };
+
+    const tx2: ShieldedTransaction = {
+      id: "tx2",
+      hex: "01",
+      blockHeight: 100,
+      blockHash: "hash2",
+      timestamp: 1700000000,
+      fee: 70,
+      decryptedData: {
+        orchard_outputs: [{ amount: 4321, memo: "", transfer_type: "incoming" }],
+        sapling_outputs: [],
+      },
+    };
+
+    const tx3: ShieldedTransaction = {
+      id: "tx3",
+      hex: "02",
+      blockHeight: 101,
+      blockHash: "hash3",
+      timestamp: 1800000000,
+      fee: 40,
+      decryptedData: {
+        orchard_outputs: [{ amount: 585, memo: "", transfer_type: "incoming" }],
+        sapling_outputs: [],
+      },
+    };
+
     const shieldedSyncRaw = from<ShieldedSyncResult[]>([
       {
-        transactions: [tx], lastProcessedBlock: 100,
-        balance: new BigNumber(0),
+        transactions: [tx1, tx2], lastProcessedBlock: 100,
+        balance: new BigNumber(1000),
         processedBlocks: 0,
         remainingBlocks: 0,
       },
       {
-        transactions: [], lastProcessedBlock: 101,
-        balance: new BigNumber(0),
+        transactions: [tx3], lastProcessedBlock: 101,
+        balance: new BigNumber(1000),
         processedBlocks: 0,
         remainingBlocks: 0,
       },
@@ -797,26 +890,38 @@ describe("createShieldedSyncObservable", () => {
         id: "js:2:zcash:xpub6D4BDPcP2GT577Vvch3R8wDkScZWzQzMMUm3PWbmWvVYRpwYgqFjm6ewF7ppu9E2QzFjzQRJo9UapY2mRCGj4:0",
         xpub: "xpub6D4BDPcP2GT577Vvch3R8wDkScZWzQzMMUm3PWbmWvVYRpwYgqFjm6ewF7ppu9E2QzFjzQRJo9UapY2mRCGj4",
         operations: [],
-        balance: new BigNumber(0),
+        balance: new BigNumber(33333),
       },
     };
 
     const observable = createShieldedSyncObservable(info, shieldedSyncRaw);
-    const values: Partial<BitcoinAccount>[] = [];
+    const updates: Partial<BitcoinAccount>[] = [];
+
     await new Promise<void>((resolve, reject) => {
       observable.subscribe({
-        next: v => values.push(v),
+        next: v => updates.push(v),
         error: reject,
         complete: resolve,
       });
     });
 
-    expect(values).toHaveLength(2);
-    expect(values[0]?.operations).toHaveLength(1);
-    // convertShieldedTransactionsToOperations sets value to 0, so balance reflects that
-    expect(values[0]?.balance?.toString()).toBe("0");
-    expect(values[0]?.blockHeight).toBe(100);
-    expect(values[1]?.blockHeight).toBe(101);
+    expect(updates).toHaveLength(2);
+
+    // Check update #1
+    expect(updates[0]).toMatchObject({
+      // Calculated as: info.initialAccount.balance - outgoing tx1 - tx1 fees + incoming tx2
+      balance: new BigNumber(33824),
+      blockHeight: 100,
+    });
+    expect(updates[0]?.operations).toHaveLength(2);
+
+    // Check update #2
+    expect(updates[1]).toMatchObject({
+      // Calculated as: accumulated.accountUpdate.balance + incoming tx3
+      balance: new BigNumber(34409),
+      blockHeight: 101,
+    });
+    expect(updates[1]?.operations).toHaveLength(3);
   });
 });
 
@@ -842,6 +947,7 @@ describe("buildSyncObservables", () => {
   });
 
   it("should return transparent and shielded sync for Zcash with ufvk", () => {
+    setCoinConfig(() => {});
     const zcashInfo: any = {
       ...baseInfo,
       currency: getCryptoCurrencyById("zcash"),

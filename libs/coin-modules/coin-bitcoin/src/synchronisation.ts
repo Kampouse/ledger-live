@@ -419,6 +419,7 @@ export function reduceShieldedSyncResult(
 
   let balance =
     accumulated.accountUpdate.balance || info.initialAccount?.balance || new BigNumber(0);
+
   for (const op of newOperations) {
     if (ZCASH_SHIELDED_TX_IN_TYPES.includes(op.type)) {
       balance = balance.plus(op.value);
@@ -532,7 +533,7 @@ export function convertShieldedTransactionsToOperations(
       senders: [],
       recipients: [],
       date: new Date(tx.timestamp),
-      value: new BigNumber(0),
+      value: new BigNumber(tx.decryptedData?.orchard_outputs[0].amount || 0),
       fee: new BigNumber(tx.fee),
       extra: {},
       transactionSequenceNumber: new BigNumber(tx.blockHeight),

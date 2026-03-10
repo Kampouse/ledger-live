@@ -285,7 +285,7 @@ const calculateShieldedBalance = (shieldedTxs: ShieldedTransaction[]): BigNumber
       if (output.transfer_type === "incoming") {
         shieldedBalance = shieldedBalance.plus(output.amount);
       } else if (output.transfer_type === "outgoing") {
-        shieldedBalance = shieldedBalance.minus(output.amount);
+        shieldedBalance = shieldedBalance.minus(output.amount).minus(shieldedTx.fee);
       } else if (output.transfer_type === "internal") {
         // NOTE: ignore internal tx
         log(ZCASH_LOG_TYPE, `warn: skipped internal orchard output`);
