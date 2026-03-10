@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { LayoutChangeEvent, ScrollView } from "react-native";
+import { LayoutChangeEvent } from "react-native";
 import {
   useAnimatedStyle,
   useDerivedValue,
@@ -13,38 +13,23 @@ import {
   fromSeedPhraseTypeToNbOfSeedWords,
 } from "@ledgerhq/live-common/hw/extractOnboardingState";
 import { useOnboardingStatePolling } from "@ledgerhq/live-common/onboarding/hooks/useOnboardingStatePolling";
+import { SeedPhraseType } from "@ledgerhq/types-live";
 import { isAllowedOnboardingStatePollingErrorDmk } from "@ledgerhq/live-dmk-mobile";
-import { Device } from "@ledgerhq/types-devices";
-import { SeedOriginType, SeedPhraseType } from "@ledgerhq/types-live";
-import { addKnownDevice } from "~/actions/ble";
-import { setIsReborn, setLastConnectedDevice, setOnboardingHasDevice } from "~/actions/settings";
+import { useDispatch, useSelector } from "~/context/hooks";
+import { useTranslation } from "~/context/Locale";
 import { screen } from "~/analytics";
 import { useTrackOnboardingFlow } from "~/analytics/hooks/useTrackOnboardingFlow";
 import { HOOKS_TRACKING_LOCATIONS } from "~/analytics/hooks/variables";
 import { NavigatorName, ScreenName } from "~/const";
-import { useDispatch, useSelector } from "~/context/hooks";
-import { useTranslation } from "~/context/Locale";
 import { hasCompletedOnboardingSelector } from "~/reducers/settings";
-import { SyncOnboardingScreenProps } from "~/screens/SyncOnboarding/SyncOnboardingScreenProps";
-import { FirstStepCompanionStepKey } from "~/screens/SyncOnboarding/TwoStepStepper/types";
+import { setIsReborn, setLastConnectedDevice, setOnboardingHasDevice } from "~/actions/settings";
+import { addKnownDevice } from "~/actions/ble";
+import useCompanionSteps from "LLM/features/Onboarding/screens/SyncOnboardingCompanion/hooks/useCompanionSteps";
 import useFirstStepCompanionState from "~/screens/SyncOnboarding/TwoStepStepper/useFirstStepCompanionState";
-import useCompanionSteps from "../../hooks/useCompanionSteps";
+import { FirstStepCompanionStepKey } from "~/screens/SyncOnboarding/TwoStepStepper/types";
+import { FirstStepSyncOnboardingProps, SEED_STATE, SeedPathStatus } from "./types";
 
-export enum SEED_STATE {
-  NEW_SEED = "new_seed",
-  RESTORE = "restore",
-}
-
-export type SeedPathStatus =
-  | "choice_new_or_restore"
-  | "new_seed"
-  | "choice_restore_direct_or_recover"
-  | "restore_seed"
-  | "recover_seed"
-  | "backup_charon"
-  | "restore_charon";
-
-const POLLING_PERIOD_MS = 1000;
+const POLLING_PERIOD_MS = 1_000;
 const OPACITY_DURATION = 400;
 
 const fromSeedPhraseTypeToAnalyticsPropertyString = new Map<SeedPhraseType, string>([
@@ -52,31 +37,6 @@ const fromSeedPhraseTypeToAnalyticsPropertyString = new Map<SeedPhraseType, stri
   [SeedPhraseType.Eighteen, "Eighteen"],
   [SeedPhraseType.Twelve, "Twelve"],
 ]);
-
-export interface FirstStepSyncOnboardingProps {
-  device: Device;
-  productName: string;
-  navigation: SyncOnboardingScreenProps["navigation"];
-  handleSeedGenerationDelay: () => void;
-  /**
-   * Called when the polling from the companion component has definitely lost/is desync with the device
-   */
-  onLostDevice: () => void;
-  /**
-   * Called by the companion component to force a reset of the entire sync onboarding because the device is not in a correct state anymore
-   */
-  notifyEarlySecurityCheckShouldReset: () => void;
-  /*
-   * set or clean timeout of desync based on device connection errors
-   */
-  handlePollingError: (error: Error | null) => void;
-  // Polling state
-  isPollingOn: boolean;
-  setIsPollingOn: (isPolling: boolean) => void;
-  handleFinishStep: (nextStep: SEED_STATE) => void;
-  parentRef: null | React.RefObject<ScrollView | null>;
-  analyticsSeedConfiguration: React.RefObject<SeedOriginType | undefined>;
-}
 
 export const useFirstStepSyncOnboardingViewModel = ({
   device,

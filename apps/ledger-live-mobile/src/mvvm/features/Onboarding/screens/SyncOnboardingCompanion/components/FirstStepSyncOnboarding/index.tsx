@@ -6,12 +6,10 @@ import { Flex, VerticalTimeline } from "@ledgerhq/native-ui";
 import { TrackScreen } from "~/analytics";
 import { FirstStepCompanionStepKey } from "~/screens/SyncOnboarding/TwoStepStepper/types";
 import CollapsibleStep from "LLM/features/Onboarding/screens/SyncOnboardingCompanion/components/CollapsibleStep";
-import BackgroundGreen from "../../assets/BackgroundGreen";
-import DeviceSeededSuccessPanel from "./DeviceSeededSuccessPanel";
-import {
-  FirstStepSyncOnboardingProps,
-  useFirstStepSyncOnboardingViewModel,
-} from "./useFirstStepSyncOnboardingViewModel";
+import BackgroundGreen from "LLM/features/Onboarding/screens/SyncOnboardingCompanion/assets/BackgroundGreen";
+import DeviceSeededSuccessPanel from "../DeviceSeededSuccessPanel";
+import { useFirstStepSyncOnboardingViewModel } from "./useFirstStepSyncOnboardingViewModel";
+import { FirstStepSyncOnboardingProps } from "./types";
 
 const FirstStepSyncOnboarding = ({
   device,

@@ -16,7 +16,6 @@ const DeviceSeededSuccessPanel = ({
   const { t } = useTranslation();
   const readyRedirectTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  // Handle move to second step
   useEffect(() => {
     readyRedirectTimerRef.current = setTimeout(handleNextStep, READY_REDIRECT_DELAY_MS);
 
