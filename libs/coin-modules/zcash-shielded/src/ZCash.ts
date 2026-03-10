@@ -279,17 +279,24 @@ const calculateShieldedBalance = (shieldedTxs: ShieldedTransaction[]): BigNumber
 
   for (const shieldedTx of shieldedTxs) {
     const orchard_outputs = shieldedTx.decryptedData?.orchard_outputs || [];
+    let hasOutgoingOutput = false;
 
     // NOTE: sapling_outputs are purposely excluded because we are not implementing sapling yet
     for (const output of orchard_outputs) {
       if (output.transfer_type === "incoming") {
         shieldedBalance = shieldedBalance.plus(output.amount);
       } else if (output.transfer_type === "outgoing") {
-        shieldedBalance = shieldedBalance.minus(output.amount).minus(shieldedTx.fee);
+        shieldedBalance = shieldedBalance.minus(output.amount);
+        hasOutgoingOutput = true;
       } else if (output.transfer_type === "internal") {
         // NOTE: ignore internal tx
         log(ZCASH_LOG_TYPE, `warn: skipped internal orchard output`);
       }
+    }
+
+    // deduct fee if the transaction has any outgoing outputs
+    if (hasOutgoingOutput) {
+      shieldedBalance.minus(shieldedTx.fee);
     }
   }
 

@@ -13,7 +13,7 @@ export type ShieldedTransaction = {
   blockHeight: number;
   blockHash: string;
   timestamp: number;
-  fee: BigNumber;
+  fee: number;
   decryptedData?: DecryptedTransaction;
 };
 
@@ -43,7 +43,7 @@ export type ShieldedTransactionRaw = {
   blockHeight: number;
   blockHash: string;
   timestamp: number;
-  fee: BigNumber;
+  fee: number;
   decryptedData?: {
     orchard_outputs: DecryptedOutput[];
     sapling_outputs: DecryptedOutput[];

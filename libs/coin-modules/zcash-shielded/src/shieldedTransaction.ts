@@ -1,7 +1,6 @@
 import type { DecryptedTransaction } from "@ledgerhq/zcash-decrypt";
 import type { RawTransaction } from "./jsonRpcClient";
 import type { ShieldedTransaction } from "./types";
-import BigNumber from "bignumber.js";
 
 export const toShieldedTransaction = (
   tx: RawTransaction,
@@ -12,6 +11,6 @@ export const toShieldedTransaction = (
   blockHash: tx.blockhash,
   blockHeight: tx.height,
   timestamp: tx.time,
-  fee: new BigNumber(tx.orchard.valueBalance),
+  fee: tx.orchard.valueBalance,
   decryptedData: decryptedTx,
 });

@@ -533,7 +533,7 @@ export function convertShieldedTransactionsToOperations(
       senders: [],
       recipients: [],
       date: new Date(tx.timestamp),
-      value: new BigNumber(tx.decryptedData?.orchard_outputs[0].amount || 0),
+      value: new BigNumber(tx.decryptedData?.orchard_outputs?.[0]?.amount || 0),
       fee: new BigNumber(tx.fee),
       extra: {},
       transactionSequenceNumber: new BigNumber(tx.blockHeight),
