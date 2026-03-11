@@ -9,6 +9,8 @@ export const createTransaction: AccountBridge<Transaction>["createTransaction"] 
   useAllAmount: false,
   fees: null,
   feeCurrency: null,
+  feeCurrencyUnwrapped: null,
+  feeCurrencyAccount: null,
   mode: "send",
   index: null,
 });

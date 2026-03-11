@@ -37,21 +37,23 @@ export const isSameTokenAsFee = (
 
   // Token transfer with token fee - compare addresses (case-insensitive)
   if (isTokenTransaction && feeCurrency && tokenContractAddress) {
-    return tokenContractAddress.toLowerCase() === feeCurrency.toLowerCase();
+    // Normalize addresses by removing 0x prefix and converting to lowercase
+    const normalizeAddress = (addr: string) => addr.toLowerCase().replace(/^0x/, "");
+    return normalizeAddress(tokenContractAddress) === normalizeAddress(feeCurrency);
   }
 
   return false;
 };
 
-type SixDecimalBigNumber = BigNumber;
 type EighteenDecimalBigNumber = BigNumber;
 
 export const normalizeAndSubtract = (
-  balance: SixDecimalBigNumber,
+  balance: BigNumber,
   fee?: EighteenDecimalBigNumber | null,
-): SixDecimalBigNumber => {
+  decimals = 6,
+): BigNumber => {
   const feeValue = fee || BigNumber(0);
-  const balanceInWei = balance.multipliedBy(1e12);
+  const balanceInWei = balance.multipliedBy(new BigNumber(10).pow(18 - decimals));
 
   return balanceInWei.minus(feeValue);
 };

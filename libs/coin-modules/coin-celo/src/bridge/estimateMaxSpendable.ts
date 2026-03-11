@@ -40,6 +40,7 @@ export const estimateMaxSpendable: AccountBridge<
     return shouldSubtractFee
       ? BigNumber.max(
           0,
+          // we need to do it, since it used in directly in UI, otherwise it will display some huge number
           normalizeAndSubtract(account.spendableBalance, fees).dividedBy(
             new BigNumber(10).pow(18 - (tokenAccount?.token?.units[0].magnitude ?? 6)),
           ),
