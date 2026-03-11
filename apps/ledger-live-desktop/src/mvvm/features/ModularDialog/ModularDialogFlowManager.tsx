@@ -84,7 +84,7 @@ const ModularDialogFlowManager = ({ onClose }: ModularDialogFlowManagerProps) =>
           <AssetSelector
             assetsToDisplay={assetsToDisplay}
             providersLoadingStatus={loadingStatus}
-            assetsConfiguration={assetsConfiguration}
+            assetsConfiguration={assetsConfiguration} // Sets customTitle and customDescription? not yet.
             onAssetSelected={handleAssetSelected}
             loadNext={loadNext}
             errorInfo={errorInfo}
