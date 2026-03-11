@@ -10,6 +10,8 @@ import { ZCASH_LOG_TYPE } from "./constants";
  * ZCash API
  */
 
+export { ZCASH_JSON_RPC_SERVER_MAINNET, ZCASH_JSON_RPC_SERVER_TESTNET } from "./constants";
+
 export type SyncEstimatedTime = {
   hours: number;
   minutes: number;

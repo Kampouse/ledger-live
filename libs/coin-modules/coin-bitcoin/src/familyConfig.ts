@@ -1,7 +1,6 @@
 import { defer, from, mergeMap, Observable } from "rxjs";
 import type { CryptoCurrencyId } from "@ledgerhq/types-cryptoassets";
 import type { ShieldedSyncResult, ZCash } from "@ledgerhq/zcash-shielded/ZCash";
-import { ZCASH_JSON_RPC_SERVER_MAINNET } from "@ledgerhq/zcash-shielded/constants";
 import type { AccountShapeInfo } from "@ledgerhq/coin-framework/bridge/jsHelpers";
 import type { SyncConfig } from "@ledgerhq/types-live";
 import type { BitcoinAccount, ZcashAccount } from "./types";
@@ -19,6 +18,7 @@ const ZCASH_MAX_BATCH_SIZE = 100;
 // The module is cached to avoid reloading on subsequent calls
 let zcashShieldedModuleCache: Promise<{
   ZCash: typeof ZCash;
+  ZCASH_JSON_RPC_SERVER_MAINNET: string;
 }> | null = null;
 
 const getZcashShieldedModule = () => {
@@ -36,7 +36,7 @@ export const zcashSyncShielded = (acc: AccountShapeInfo<ZcashAccount>, _syncConf
         }
 
         const zcash = new zcashModule.ZCash({
-          nodeUrl: ZCASH_JSON_RPC_SERVER_MAINNET,
+          nodeUrl: zcashModule.ZCASH_JSON_RPC_SERVER_MAINNET,
         });
 
         return zcash.syncShielded({
