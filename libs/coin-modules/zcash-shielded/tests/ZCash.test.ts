@@ -264,11 +264,10 @@ describe("syncShielded", () => {
     expect(steps).toEqual(
       expect.arrayOf(
         expect.objectContaining({
-          balance: new BigNumber(0),
           processedBlocks: expect.any(Number),
           remainingBlocks: expect.any(Number),
           lastProcessedBlock: expect.any(Number),
-          transactions: expect.any(Array),
+          transactions: [],
         }),
       ),
     );
@@ -286,7 +285,6 @@ describe("syncShielded", () => {
     await syncShieldedObs.forEach(step => steps.push(step));
 
     expect(steps[steps.length - 1]).toEqual({
-      balance: new BigNumber(0.3),
       lastProcessedBlock: LAST_BLOCK_COUNT,
       processedBlocks: 6,
       remainingBlocks: 0,
@@ -333,7 +331,6 @@ describe("syncShielded", () => {
     expect(steps).toEqual(
       expect.arrayOf(
         expect.objectContaining({
-          balance: new BigNumber(0.3),
           processedBlocks: expect.any(Number),
           remainingBlocks: expect.any(Number),
           lastProcessedBlock: expect.any(Number),
@@ -343,7 +340,6 @@ describe("syncShielded", () => {
     );
 
     expect(steps[steps.length - 1]).toEqual({
-      balance: new BigNumber(0.3),
       lastProcessedBlock: LAST_BLOCK_COUNT,
       processedBlocks: 6,
       remainingBlocks: 0,
@@ -381,7 +377,6 @@ describe("syncShielded", () => {
     expect(steps).toEqual(
       expect.arrayOf(
         expect.objectContaining({
-          balance: expect.any(BigNumber),
           processedBlocks: expect.any(Number),
           remainingBlocks: expect.any(Number),
           lastProcessedBlock: expect.any(Number),
@@ -391,7 +386,6 @@ describe("syncShielded", () => {
     );
 
     expect(steps[steps.length - 1]).toEqual({
-      balance: new BigNumber(0.3),
       processedBlocks: 7,
       remainingBlocks: 0,
       lastProcessedBlock: LAST_BLOCK_COUNT + 1,

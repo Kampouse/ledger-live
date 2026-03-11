@@ -1,4 +1,3 @@
-import BigNumber from "bignumber.js";
 import { log } from "@ledgerhq/logs";
 import { decrypt_tx, DecryptedTransaction } from "@ledgerhq/zcash-decrypt";
 import { Block, JsonRpcClient } from "./jsonRpcClient";
@@ -17,7 +16,6 @@ export type SyncEstimatedTime = {
 };
 
 export type ShieldedSyncResult = {
-  balance: BigNumber;
   processedBlocks: number;
   remainingBlocks: number;
   lastProcessedBlock?: number;
@@ -178,7 +176,7 @@ export class ZCash {
   /**
    * Parses the blocks in the provided range and, after each iteration,
    * it returns a synced shielded context including aggregate information
-   * like the computed balance and processing progress.
+   * like the shielded transactions and processing progress.
    *
    * ### Stop the iterator
    * The sync operation can be gracefully stopped by calling unsubscribe on the
@@ -204,7 +202,6 @@ export class ZCash {
     return async (subscriber: Subscriber<ShieldedSyncResult>) => {
       const { startBlockHeight, viewingKey, maxBatchSize } = args;
       const syncedShielded: ShieldedSyncResult = {
-        balance: new BigNumber(0),
         processedBlocks: 0,
         remainingBlocks: 0,
         transactions: [],
@@ -256,9 +253,8 @@ export class ZCash {
         // 4. find shielded tx in block
         const shieldedTxs = await this.findShieldedTxsInBlock({ block, viewingKey });
 
-        // 5. update syncedShielded's context: balance and counters
+        // 5. update syncedShielded's context: list of shielded transactions and counters
         syncedShielded.transactions.push(...shieldedTxs);
-        syncedShielded.balance = syncedShielded.balance.plus(calculateShieldedBalance(shieldedTxs));
         syncedShielded.processedBlocks++;
         syncedShielded.remainingBlocks = endBlockHeight - blockHeight;
         syncedShielded.lastProcessedBlock = block.height;
@@ -273,32 +269,3 @@ export class ZCash {
     };
   }
 }
-
-const calculateShieldedBalance = (shieldedTxs: ShieldedTransaction[]): BigNumber => {
-  let shieldedBalance = new BigNumber(0);
-
-  for (const shieldedTx of shieldedTxs) {
-    const orchard_outputs = shieldedTx.decryptedData?.orchard_outputs || [];
-    let hasOutgoingOutput = false;
-
-    // NOTE: sapling_outputs are purposely excluded because we are not implementing sapling yet
-    for (const output of orchard_outputs) {
-      if (output.transfer_type === "incoming") {
-        shieldedBalance = shieldedBalance.plus(output.amount);
-      } else if (output.transfer_type === "outgoing") {
-        shieldedBalance = shieldedBalance.minus(output.amount);
-        hasOutgoingOutput = true;
-      } else if (output.transfer_type === "internal") {
-        // NOTE: ignore internal tx
-        log(ZCASH_LOG_TYPE, `warn: skipped internal orchard output`);
-      }
-    }
-
-    // deduct fee if the transaction has any outgoing outputs
-    if (hasOutgoingOutput) {
-      shieldedBalance.minus(shieldedTx.fee);
-    }
-  }
-
-  return shieldedBalance;
-};
