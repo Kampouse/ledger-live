@@ -21,13 +21,16 @@ import { useDispatch, useSelector } from "~/context/hooks";
 import { useTranslation } from "~/context/Locale";
 import { NavigatorName, ScreenName } from "~/const";
 import { hasCompletedOnboardingSelector } from "~/reducers/settings";
-import { FirstStepCompanionStepKey } from "~/screens/SyncOnboarding/TwoStepStepper/types";
+import {
+  FirstStepCompanionStepKey,
+  SEED_STATE,
+} from "~/screens/SyncOnboarding/TwoStepStepper/types";
 import useFirstStepCompanionState from "~/screens/SyncOnboarding/TwoStepStepper/useFirstStepCompanionState";
 import useCompanionSteps from "LLM/features/Onboarding/screens/SyncOnboardingCompanion/hooks/useCompanionSteps";
 import { screen } from "~/analytics";
 import { useTrackOnboardingFlow } from "~/analytics/hooks/useTrackOnboardingFlow";
 import { HOOKS_TRACKING_LOCATIONS } from "~/analytics/hooks/variables";
-import { SEED_STATE, SeedPathStatus, UseFirstStepSyncOnboardingViewModelProps } from "./types";
+import { SeedPathStatus, UseFirstStepSyncOnboardingViewModelProps } from "./types";
 
 const POLLING_PERIOD_MS = 1000;
 const OPACITY_DURATION = 400;
@@ -120,7 +123,13 @@ export const useFirstStepSyncOnboardingViewModel = ({
     allowedErrorChecks: [isAllowedOnboardingStatePollingErrorDmk],
   });
 
-  const companionSteps = useCompanionSteps({
+  const {
+    activeStep,
+    setStep: setCompanionStep,
+    hasSyncStep,
+    isLedgerSyncActive,
+    steps,
+  } = useCompanionSteps({
     device,
     productName,
     seedPathStatus,
@@ -128,18 +137,15 @@ export const useFirstStepSyncOnboardingViewModel = ({
     analyticsSeedConfiguration,
   });
 
-  // Destructure for useEffect dependency
-  const { setStep } = companionSteps;
-
   // Sets the state which is active based on device response
   useFirstStepCompanionState({
     deviceOnboardingState,
-    setCompanionStep: setStep,
+    setCompanionStep,
     notifyEarlySecurityCheckShouldReset,
     setSeedPathStatus,
     analyticsSeedConfiguration,
-    activeStep: companionSteps.activeStep,
-    hasSyncStep: companionSteps.hasSyncStep,
+    activeStep,
+    hasSyncStep,
   });
 
   useTrackOnboardingFlow({
@@ -189,13 +195,13 @@ export const useFirstStepSyncOnboardingViewModel = ({
     );
     setIsFinishedStep(true);
     setTimeout(() => {
-      setStep(FirstStepCompanionStepKey.Exit);
+      setCompanionStep(FirstStepCompanionStepKey.Exit);
       setIsFinishedStep(false);
       setHasFinishedExitAnimation(true);
     }, 400);
   }, [
     handleFinishStep,
-    setStep,
+    setCompanionStep,
     sharedHeight,
     analyticsSeedConfiguration,
     setHasFinishedExitAnimation,
@@ -215,7 +221,7 @@ export const useFirstStepSyncOnboardingViewModel = ({
       deviceInitiallyOnboarded.current === false && // can't just use ! operator because value can be undefined
       lastCompanionStepKey.current !== undefined &&
       lastCompanionStepKey.current <= FirstStepCompanionStepKey.Seed &&
-      companionSteps.activeStep === FirstStepCompanionStepKey.Seed &&
+      activeStep === FirstStepCompanionStepKey.Seed &&
       !analyticsSeedingTracked.current &&
       (seedPathStatus === "backup_charon" ||
         (seedPathStatus === "restore_charon" && deviceOnboardingState?.isOnboarded))
@@ -245,9 +251,9 @@ export const useFirstStepSyncOnboardingViewModel = ({
 
       analyticsSeedingTracked.current = true;
     }
-    lastCompanionStepKey.current = companionSteps.activeStep;
+    lastCompanionStepKey.current = activeStep;
   }, [
-    companionSteps.activeStep,
+    activeStep,
     deviceOnboardingState?.isOnboarded,
     productName,
     seedPathStatus,
@@ -308,7 +314,7 @@ export const useFirstStepSyncOnboardingViewModel = ({
   ]);
 
   useEffect(() => {
-    if (companionSteps.activeStep > FirstStepCompanionStepKey.Ready) {
+    if (activeStep > FirstStepCompanionStepKey.Ready) {
       // Stops the polling once the device is seeded
       setIsPollingOn(false);
       // At this step, device has been successfully setup so it can be saved in
@@ -322,13 +328,7 @@ export const useFirstStepSyncOnboardingViewModel = ({
         addToKnownDevices();
       }
     }
-  }, [
-    companionSteps.activeStep,
-    addToKnownDevices,
-    dispatchRedux,
-    hasCompletedOnboarding,
-    setIsPollingOn,
-  ]);
+  }, [activeStep, addToKnownDevices, dispatchRedux, hasCompletedOnboarding, setIsPollingOn]);
 
   // When the user gets close to the seed generation step, sets the lost synchronization delay
   // and timers to a higher value. It avoids having a warning message while the connection is lost
@@ -353,12 +353,12 @@ export const useFirstStepSyncOnboardingViewModel = ({
   // Handle delay for animation to success step
 
   useEffect(() => {
-    if (parentRef?.current && companionSteps.activeStep === FirstStepCompanionStepKey.Seed) {
+    if (parentRef?.current && activeStep === FirstStepCompanionStepKey.Seed) {
       // Without timeout the component has not expanded yet on scroll
       const timer = setTimeout(() => parentRef.current?.scrollToEnd({ animated: true }), 300);
       return () => clearTimeout(timer);
     }
-  }, [companionSteps.activeStep, parentRef]);
+  }, [activeStep, parentRef]);
 
   /*
    * Exit effects
@@ -373,7 +373,7 @@ export const useFirstStepSyncOnboardingViewModel = ({
     };
   }, [setIsPollingOn]);
 
-  const showSuccess = companionSteps.activeStep === FirstStepCompanionStepKey.Ready;
+  const showSuccess = activeStep === FirstStepCompanionStepKey.Ready;
 
   useEffect(() => {
     if (showSuccess) {
@@ -382,11 +382,7 @@ export const useFirstStepSyncOnboardingViewModel = ({
   }, [showSuccess, sharedOpacity]);
 
   useEffect(() => {
-    if (
-      isFocused &&
-      companionSteps.activeStep === FirstStepCompanionStepKey.Sync &&
-      companionSteps.isLedgerSyncActive
-    ) {
+    if (isFocused && activeStep === FirstStepCompanionStepKey.Sync && isLedgerSyncActive) {
       screen(
         "Set up device: Step 4 Ledger Sync Success",
         undefined,
@@ -397,16 +393,10 @@ export const useFirstStepSyncOnboardingViewModel = ({
         true,
         true,
       );
-      const timer = setTimeout(() => setStep(FirstStepCompanionStepKey.Ready), 1000);
+      const timer = setTimeout(() => setCompanionStep(FirstStepCompanionStepKey.Ready), 1000);
       return () => clearTimeout(timer);
     }
-  }, [
-    isFocused,
-    companionSteps.activeStep,
-    companionSteps.isLedgerSyncActive,
-    setStep,
-    analyticsSeedConfiguration,
-  ]);
+  }, [isFocused, activeStep, isLedgerSyncActive, setCompanionStep, analyticsSeedConfiguration]);
 
   return {
     animatedStyle,
@@ -417,6 +407,7 @@ export const useFirstStepSyncOnboardingViewModel = ({
     setSeedPathStatus,
     hasFinishedExitAnimation,
     isFinishedStep,
-    companionSteps,
+    activeStep,
+    steps,
   };
 };

@@ -1,12 +1,13 @@
-import { Device } from "@ledgerhq/types-devices";
+import type { Device } from "@ledgerhq/live-common/hw/actions/types";
 import { SeedOriginType } from "@ledgerhq/types-live";
 import { CompanionStep } from "~/screens/SyncOnboarding/TwoStepStepper/types";
+import type { RefObject } from "react";
 
 export type SecondStepSyncOnboardingProps = {
   device: Device;
   companionStep: CompanionStep;
   handleDone: (done: boolean) => void;
-  analyticsSeedConfiguration: React.RefObject<SeedOriginType | undefined>;
+  analyticsSeedConfiguration: RefObject<SeedOriginType | undefined>;
 };
 
 export type UseSecondStepSyncOnboardingViewModelProps = Pick<

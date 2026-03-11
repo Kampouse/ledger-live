@@ -1,13 +1,9 @@
-import { Device } from "@ledgerhq/types-devices";
+import type { Device } from "@ledgerhq/live-common/hw/actions/types";
 import { SeedOriginType } from "@ledgerhq/types-live";
 import React from "react";
 import { ScrollView } from "react-native";
 import { SyncOnboardingScreenProps } from "~/screens/SyncOnboarding/SyncOnboardingScreenProps";
-
-export enum SEED_STATE {
-  NEW_SEED = "new_seed",
-  RESTORE = "restore",
-}
+import { SEED_STATE } from "~/screens/SyncOnboarding/TwoStepStepper/types";
 
 export type FirstStepSyncOnboardingProps = {
   analyticsSeedConfiguration: React.RefObject<SeedOriginType | undefined>;

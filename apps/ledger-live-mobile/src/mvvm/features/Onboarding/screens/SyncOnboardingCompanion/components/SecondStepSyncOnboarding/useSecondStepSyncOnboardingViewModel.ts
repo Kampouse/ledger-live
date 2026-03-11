@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { LayoutChangeEvent } from "react-native";
 import {
   useAnimatedStyle,
@@ -26,6 +26,8 @@ export const useSecondStepSyncOnboardingViewModel = ({
 
   const initialAppsToInstall = deviceInitialApps?.params?.apps || fallbackDefaultAppsToInstall;
 
+  const timeoutRef = useRef<NodeJS.Timeout | null>(null);
+
   const sharedHeight = useSharedValue<number | null>(null);
   const sharedOpacity = useSharedValue<number>(0);
   const derivedOpacity = useDerivedValue(() => {
@@ -34,8 +36,9 @@ export const useSecondStepSyncOnboardingViewModel = ({
   const animatedStyle = useAnimatedStyle(
     () => ({
       /**
-       * If it's null the component still renders normally at its full height
-       * without its height being derived from an animated value.
+       * When sharedHeight.value is null we treat it as 0 so that the component
+       * starts collapsed and can animate its height from 0 to the measured value
+       * once handleLayout has run.
        */
       height: sharedHeight.value ?? 0,
     }),
@@ -57,17 +60,30 @@ export const useSecondStepSyncOnboardingViewModel = ({
 
   const handleExit = useCallback(
     (done: boolean) => {
-      if (!done || analyticsSeedConfiguration.current === "new_seed") return handleDone(done);
-
+      if (!done || analyticsSeedConfiguration.current === "new_seed") {
+        return handleDone(done);
+      }
       setIsFinished(true);
-
       sharedHeight.value = withTiming(0, { duration: EXIT_TIMING });
-      setTimeout(() => {
+      if (timeoutRef.current) {
+        clearTimeout(timeoutRef.current);
+        timeoutRef.current = null;
+      }
+      timeoutRef.current = setTimeout(() => {
         handleDone(done);
       }, 800);
     },
     [handleDone, sharedHeight, setIsFinished, analyticsSeedConfiguration],
   );
+
+  useEffect(() => {
+    return () => {
+      if (timeoutRef.current) {
+        clearTimeout(timeoutRef.current);
+        timeoutRef.current = null;
+      }
+    };
+  }, []);
 
   useEffect(() => {
     if (companionStep === COMPANION_STATE.SETUP || companionStep === COMPANION_STATE.EXIT) {
@@ -84,6 +100,5 @@ export const useSecondStepSyncOnboardingViewModel = ({
     handleExit,
     initialAppsToInstall,
     isFinished,
-    setIsFinished,
   };
 };

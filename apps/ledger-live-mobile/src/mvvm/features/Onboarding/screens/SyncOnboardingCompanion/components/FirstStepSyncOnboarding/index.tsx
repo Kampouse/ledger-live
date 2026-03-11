@@ -7,9 +7,9 @@ import { useTranslation } from "~/context/Locale";
 import { FirstStepCompanionStepKey } from "~/screens/SyncOnboarding/TwoStepStepper/types";
 import BackgroundGreen from "LLM/features/Onboarding/screens/SyncOnboardingCompanion/assets/BackgroundGreen";
 import CollapsibleStep from "LLM/features/Onboarding/screens/SyncOnboardingCompanion/components/CollapsibleStep";
-import DeviceSeededSuccessPanel from "./DeviceSeededSuccessPanel";
 import { useFirstStepSyncOnboardingViewModel } from "./useFirstStepSyncOnboardingViewModel";
 import { FirstStepSyncOnboardingProps } from "./types";
+import DeviceSeededSuccessPanel from "../DeviceSeededSuccessPanel";
 
 const FirstStepSyncOnboarding = ({
   device,
@@ -29,7 +29,8 @@ const FirstStepSyncOnboarding = ({
   const safeAreaInsets = useSafeAreaInsets();
 
   const {
-    companionSteps,
+    activeStep,
+    steps,
     hasFinishedExitAnimation,
     isFinishedStep,
     formatEstimatedTime,
@@ -56,16 +57,14 @@ const FirstStepSyncOnboarding = ({
       isFirst
       isCollapsed={hasFinishedExitAnimation}
       title={
-        companionSteps.activeStep <= FirstStepCompanionStepKey.Seed
+        activeStep <= FirstStepCompanionStepKey.Seed
           ? t("syncOnboarding.title", { productName })
           : t("syncOnboarding.firstStepReadyTitle", { productName })
       }
-      status={
-        companionSteps.activeStep >= FirstStepCompanionStepKey.Ready ? "complete" : "unfinished"
-      }
-      hideTitle={!isFinishedStep && companionSteps.activeStep === FirstStepCompanionStepKey.Ready}
+      status={activeStep >= FirstStepCompanionStepKey.Ready ? "complete" : "unfinished"}
+      hideTitle={!isFinishedStep && activeStep === FirstStepCompanionStepKey.Ready}
       background={
-        companionSteps.activeStep === FirstStepCompanionStepKey.Ready && !isFinishedStep ? (
+        activeStep === FirstStepCompanionStepKey.Ready && !isFinishedStep ? (
           <Animated.View
             style={[{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }, animatedStyle]}
           >
@@ -74,10 +73,10 @@ const FirstStepSyncOnboarding = ({
         ) : null
       }
     >
-      {companionSteps.activeStep !== FirstStepCompanionStepKey.Ready && (
+      {activeStep !== FirstStepCompanionStepKey.Ready && (
         <Flex mt={3}>
           <VerticalTimeline
-            steps={companionSteps.steps}
+            steps={steps}
             formatEstimatedTime={formatEstimatedTime}
             contentContainerStyle={{ paddingBottom: safeAreaInsets.bottom }}
             parentScrollRef={parentRef}
@@ -86,7 +85,7 @@ const FirstStepSyncOnboarding = ({
       )}
       <Animated.ScrollView style={animatedStyle} showsVerticalScrollIndicator={false}>
         <Animated.View onLayout={handleLayout}>
-          {companionSteps.activeStep === FirstStepCompanionStepKey.Ready && !isFinishedStep ? (
+          {activeStep === FirstStepCompanionStepKey.Ready && !isFinishedStep ? (
             <>
               <TrackScreen
                 category="Set up device: Final Step Your device is ready"

@@ -1,6 +1,6 @@
 import React from "react";
 import Animated from "react-native-reanimated";
-import { Box } from "@ledgerhq/native-ui";
+import { Box } from "@ledgerhq/lumen-ui-rnative";
 import { useTranslation } from "~/context/Locale";
 import { COMPANION_STATE, SEED_STATE } from "~/screens/SyncOnboarding/TwoStepStepper/types";
 import BackgroundBlue from "LLM/features/Onboarding/screens/SyncOnboardingCompanion/assets/BackgroundBlue";
@@ -55,7 +55,7 @@ const SecondStepSyncOnboarding = ({
     >
       <Animated.ScrollView style={animatedStyle} showsVerticalScrollIndicator={false}>
         <Animated.View onLayout={handleLayout}>
-          <Box mt={isFinished ? 0 : 3}>
+          <Box lx={{ marginTop: isFinished ? "s0" : "s4" }}>
             {companionStep === SEED_STATE.NEW_SEED ? (
               <NewSeedPanel
                 handlePress={handleExit}
