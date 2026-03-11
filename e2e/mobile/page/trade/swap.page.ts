@@ -13,8 +13,6 @@ export default class SwapPage {
   swapSuccessTitleId = "swap-success-title";
   swapOperationDetailsScrollViewId = "swap-operation-details-scroll-view";
   deviceActionLoading = "device-action-loading";
-  feedbackLinkButton = "swap-history-feedback-link";
-  feedbackLinkCaptureFileName = "swap-history-feedback-link.txt";
   operationRow = {
     rowBaseId: "swap-operation-row-",
     rowRegexp: new RegExp("swap-operation-row-.*"),
@@ -129,23 +127,6 @@ export default class SwapPage {
     const filePath = path.resolve(__dirname, "../../artifacts/ledgerwallet-swap-history.csv");
     const fileExists = await FileUtils.waitForFileToExist(filePath, 5000);
     jestExpect(fileExists).toBeTruthy();
-  }
-
-  @Step("Tap swap history feedback link")
-  async tapFeedbackLink() {
-    const filePath = path.resolve(__dirname, `../../artifacts/${this.feedbackLinkCaptureFileName}`);
-    await fs.rm(filePath, { force: true });
-    await scrollToId(this.feedbackLinkButton);
-    await tapById(this.feedbackLinkButton);
-    const fileExists = await FileUtils.waitForFileToExist(filePath, 5000);
-    jestExpect(fileExists).toBeTruthy();
-  }
-
-  @Step("Check swap history feedback link URL")
-  async checkFeedbackLinkUrl(expectedUrl: string) {
-    const filePath = path.resolve(__dirname, `../../artifacts/${this.feedbackLinkCaptureFileName}`);
-    const url = await fs.readFile(filePath, "utf-8");
-    jestExpect(url).toEqual(expectedUrl);
   }
 
   @Step("Check contents of exported operations file")

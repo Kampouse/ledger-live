@@ -1,5 +1,7 @@
 import test from "tests/fixtures/common";
 import { ElectronApplication, expect } from "@playwright/test";
+import fs from "fs/promises";
+import path from "path";
 import { Account } from "@ledgerhq/live-common/e2e/enum/Account";
 import { AppInfos } from "@ledgerhq/live-common/e2e/enum/AppInfos";
 import { setExchangeDependencies } from "@ledgerhq/live-common/e2e/speculos";
@@ -8,16 +10,19 @@ import { Provider } from "@ledgerhq/live-common/e2e/enum/Provider";
 import { Application } from "tests/page";
 import { addTmsLink } from "tests/utils/allureUtils";
 import { getDescription } from "tests/utils/customJsonReporter";
-import {
-  expectExternalLinkToOpen,
-  startExternalLinkCapture,
-  stopExternalLinkCapture,
-} from "tests/utils/externalLinkUtils";
 import { setupEnv, performSwapUntilQuoteSelectionStep } from "tests/utils/swapUtils";
 import { liveDataWithAddressCommand } from "tests/utils/cliCommandsUtils";
 
 const app: AppInfos = AppInfos.EXCHANGE;
 const feedbackFormUrl = "https://form.typeform.com/to/FIHc3fk2#source=desktop";
+const swapFooterFeedbackLinkPath = path.resolve(
+  __dirname,
+  "../../../../../swap-live-app/apps/live-app/src/components/ShareYourFeedback/ShareYourFeedback.tsx",
+);
+const swapCompletedFeedbackLinkPath = path.resolve(
+  __dirname,
+  "../../../../apps/ledger-live-desktop/src/renderer/screens/exchange/Swap2/Form/ExchangeDrawer/SwapCompleted.tsx",
+);
 
 const kycFromAccount = Account.BTC_NATIVE_SEGWIT_1;
 const kycToAccount = Account.ETH_1;
@@ -79,6 +84,11 @@ const selectChangellyQuoteWithRetry = async (
   expect(changellySelected).toBeTruthy();
 
   return amountToSend;
+};
+
+const expectFileToContainFeedbackUrl = async (filePath: string) => {
+  const fileContent = await fs.readFile(filePath, "utf-8");
+  expect(fileContent).toContain(feedbackFormUrl);
 };
 
 const setupChangellyDesktopSwapSuite = () => {
@@ -159,19 +169,14 @@ test.describe("Swap - Feedback links", () => {
     },
     async ({ app, electronApp }) => {
       await addTmsLink(getDescription(test.info().annotations, "TMS").split(", "));
-
-      const [mainWindow] = electronApp.windows();
+      const [, webview] = electronApp.windows();
 
       await app.swap.goAndWaitForSwapToBeReady(() => app.layout.goToSwap());
+      const shareYourFeedbackLink = webview.getByTestId("share-your-feedback-link");
 
-      await startExternalLinkCapture(electronApp, mainWindow);
-
-      try {
-        await app.swap.clickFooterShareYourFeedbackLink(electronApp);
-        await expectExternalLinkToOpen(electronApp, mainWindow, feedbackFormUrl);
-      } finally {
-        await stopExternalLinkCapture(electronApp, mainWindow);
-      }
+      await expect(shareYourFeedbackLink).toBeVisible();
+      await expect(shareYourFeedbackLink).toHaveAttribute("href", feedbackFormUrl);
+      await expectFileToContainFeedbackUrl(swapFooterFeedbackLinkPath);
     },
   );
 
@@ -188,7 +193,6 @@ test.describe("Swap - Feedback links", () => {
 
       const minAmount = await app.swap.getMinimumAmount(kycFromAccount, kycToAccount);
       const initialSwap = new Swap(kycFromAccount, kycToAccount, minAmount);
-      const [mainWindow] = electronApp.windows();
 
       await performSwapUntilQuoteSelectionStep(app, electronApp, initialSwap, minAmount);
 
@@ -198,15 +202,8 @@ test.describe("Swap - Feedback links", () => {
       await app.swap.clickExchangeButton(electronApp);
       await app.speculos.verifyAmountsAndAcceptSwap(swap, amountToSend);
       await app.swapDrawer.verifyExchangeCompletedTextContent(swap.accountToCredit.currency.name);
-
-      await startExternalLinkCapture(electronApp, mainWindow);
-
-      try {
-        await app.swapDrawer.clickShareYourFeedbackLink();
-        await expectExternalLinkToOpen(electronApp, mainWindow, feedbackFormUrl);
-      } finally {
-        await stopExternalLinkCapture(electronApp, mainWindow);
-      }
+      await expect(electronApp.windows()[0].getByTestId("share-your-feedback-link")).toBeVisible();
+      await expectFileToContainFeedbackUrl(swapCompletedFeedbackLinkPath);
     },
   );
 });

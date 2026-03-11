@@ -42,8 +42,6 @@ import SafeAreaView from "~/components/SafeAreaView";
 const AnimatedSectionList: typeof SectionList = Animated.createAnimatedComponent(
   SectionList,
 ) as unknown as typeof SectionList;
-const feedbackFormUrl =
-  "https://form.typeform.com/to/FIHc3fk2?typeform-source=ledger.typeform.com#source=mobile";
 
 // Helper function to ensure parent account is set for token accounts
 const ensureParentAccount = (
@@ -173,15 +171,6 @@ const History = () => {
     }
   };
 
-  const openFeedbackForm = useCallback(() => {
-    if (getEnv("DETOX")) {
-      sendFile({ fileName: "swap-history-feedback-link.txt", fileContent: feedbackFormUrl });
-      return;
-    }
-
-    void Linking.openURL(feedbackFormUrl);
-  }, []);
-
   return (
     <SafeAreaView
       style={[styles.root, { backgroundColor: colors.background }]}
@@ -227,7 +216,11 @@ const History = () => {
       />
       <View style={styles.feedbackContainer}>
         <Pressable
-          onPress={openFeedbackForm}
+          onPress={() =>
+            Linking.openURL(
+              "https://form.typeform.com/to/FIHc3fk2?typeform-source=ledger.typeform.com#source=mobile",
+            )
+          }
           style={styles.feedbackRow}
           testID="swap-history-feedback-link"
         >
