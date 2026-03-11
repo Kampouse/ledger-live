@@ -602,7 +602,6 @@ describe("reduceShieldedSyncResult", () => {
     const result: ShieldedSyncResult = {
       transactions: [],
       lastProcessedBlock: 5000,
-      balance: new BigNumber(0),
       processedBlocks: 0,
       remainingBlocks: 0,
     };
@@ -648,7 +647,6 @@ describe("reduceShieldedSyncResult", () => {
       lastProcessedBlock: 100,
       processedBlocks: 1,
       remainingBlocks: 0,
-      balance: new BigNumber(49900),
     };
     const info = createMockInfo({ balance: new BigNumber(initialBalance) });
 
@@ -695,7 +693,6 @@ describe("reduceShieldedSyncResult", () => {
       lastProcessedBlock: 100,
       processedBlocks: 1,
       remainingBlocks: 0,
-      balance: new BigNumber(49900),
     };
     const info = createMockInfo({ balance: new BigNumber(100000) });
 
@@ -737,7 +734,6 @@ describe("reduceShieldedSyncResult", () => {
     const result: ShieldedSyncResult = {
       transactions: [tx],
       lastProcessedBlock: 100,
-      balance: new BigNumber(56),
       processedBlocks: 0,
       remainingBlocks: 0,
     };
@@ -880,14 +876,14 @@ describe("createShieldedSyncObservable", () => {
 
     const shieldedSyncRaw = from<ShieldedSyncResult[]>([
       {
-        transactions: [tx1, tx2], lastProcessedBlock: 100,
-        balance: new BigNumber(1000),
+        transactions: [tx1, tx2],
+        lastProcessedBlock: 100,
         processedBlocks: 0,
         remainingBlocks: 0,
       },
       {
-        transactions: [tx3], lastProcessedBlock: 101,
-        balance: new BigNumber(1000),
+        transactions: [tx3],
+        lastProcessedBlock: 101,
         processedBlocks: 0,
         remainingBlocks: 0,
       },
