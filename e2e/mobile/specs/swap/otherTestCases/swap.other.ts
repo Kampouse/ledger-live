@@ -41,6 +41,9 @@ const liveDataWithAddressCommand = (account: Account) => async (userdataPath?: s
   return address;
 };
 
+const swapHistoryFeedbackFormUrl =
+  "https://form.typeform.com/to/FIHc3fk2?typeform-source=ledger.typeform.com#source=mobile";
+
 async function beforeAllFunction(options: ApplicationOptions) {
   await app.init({
     userdata: options.userdata,
@@ -382,6 +385,25 @@ export function runExportSwapHistoryOperationsTest(
       await app.swap.goToSwapHistory();
       await app.swap.clickExportOperations();
       await app.swap.checkExportedFileContents(swap, provider, swapId);
+    });
+  });
+}
+
+export function runSwapHistoryFeedbackTest(tmsLinks: string[], tags: string[]) {
+  describe("Swap history", () => {
+    beforeAll(async () => {
+      await beforeAllFunction({
+        userdata: "swap-history",
+        speculosApp: AppInfos.EXCHANGE,
+      });
+    });
+
+    tmsLinks.forEach(tmsLink => $TmsLink(tmsLink));
+    tags.forEach(tag => $Tag(tag));
+    it("Open feedback form from swap history", async () => {
+      await app.swap.goToSwapHistory();
+      await app.swap.tapFeedbackLink();
+      await app.swap.checkFeedbackLinkUrl(swapHistoryFeedbackFormUrl);
     });
   });
 }
