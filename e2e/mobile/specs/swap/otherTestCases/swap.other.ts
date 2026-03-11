@@ -8,8 +8,6 @@ import { Provider } from "@ledgerhq/live-common/e2e/enum/Provider";
 import { ABTestingVariants } from "@ledgerhq/types-live";
 import { setEnv } from "@ledgerhq/live-env";
 import { allure } from "jest-allure2-reporter/api";
-import fs from "fs/promises";
-import path from "path";
 
 setEnv("DISABLE_TRANSACTION_BROADCAST", true);
 
@@ -45,10 +43,6 @@ const liveDataWithAddressCommand = (account: Account) => async (userdataPath?: s
 
 const swapHistoryFeedbackFormUrl =
   "https://form.typeform.com/to/FIHc3fk2?typeform-source=ledger.typeform.com#source=mobile";
-const swapHistoryScreenPath = path.resolve(
-  __dirname,
-  "../../../../../apps/ledger-live-mobile/src/screens/Swap/History/index.tsx",
-);
 
 async function beforeAllFunction(options: ApplicationOptions) {
   await app.init({
@@ -410,9 +404,8 @@ export function runSwapHistoryFeedbackTest(tmsLinks: string[], tags: string[]) {
       await app.swap.goToSwapHistory();
       await scrollToId("swap-history-feedback-link");
       await detoxExpect(getElementById("swap-history-feedback-link")).toBeVisible();
-
-      const swapHistoryScreenContent = await fs.readFile(swapHistoryScreenPath, "utf-8");
-      jestExpect(swapHistoryScreenContent).toContain(swapHistoryFeedbackFormUrl);
+      const feedbackLinkAttributes = await getAttributesOfElement("swap-history-feedback-link");
+      jestExpect(feedbackLinkAttributes.label).toContain(swapHistoryFeedbackFormUrl);
     });
   });
 }
