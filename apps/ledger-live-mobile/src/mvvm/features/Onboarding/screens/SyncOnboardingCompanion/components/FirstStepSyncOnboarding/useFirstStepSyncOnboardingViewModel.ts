@@ -13,23 +13,23 @@ import {
   fromSeedPhraseTypeToNbOfSeedWords,
 } from "@ledgerhq/live-common/hw/extractOnboardingState";
 import { useOnboardingStatePolling } from "@ledgerhq/live-common/onboarding/hooks/useOnboardingStatePolling";
-import { SeedPhraseType } from "@ledgerhq/types-live";
 import { isAllowedOnboardingStatePollingErrorDmk } from "@ledgerhq/live-dmk-mobile";
+import { SeedPhraseType } from "@ledgerhq/types-live";
+import { addKnownDevice } from "~/actions/ble";
+import { setIsReborn, setLastConnectedDevice, setOnboardingHasDevice } from "~/actions/settings";
 import { useDispatch, useSelector } from "~/context/hooks";
 import { useTranslation } from "~/context/Locale";
+import { NavigatorName, ScreenName } from "~/const";
+import { hasCompletedOnboardingSelector } from "~/reducers/settings";
+import { FirstStepCompanionStepKey } from "~/screens/SyncOnboarding/TwoStepStepper/types";
+import useFirstStepCompanionState from "~/screens/SyncOnboarding/TwoStepStepper/useFirstStepCompanionState";
+import useCompanionSteps from "LLM/features/Onboarding/screens/SyncOnboardingCompanion/hooks/useCompanionSteps";
 import { screen } from "~/analytics";
 import { useTrackOnboardingFlow } from "~/analytics/hooks/useTrackOnboardingFlow";
 import { HOOKS_TRACKING_LOCATIONS } from "~/analytics/hooks/variables";
-import { NavigatorName, ScreenName } from "~/const";
-import { hasCompletedOnboardingSelector } from "~/reducers/settings";
-import { setIsReborn, setLastConnectedDevice, setOnboardingHasDevice } from "~/actions/settings";
-import { addKnownDevice } from "~/actions/ble";
-import useCompanionSteps from "LLM/features/Onboarding/screens/SyncOnboardingCompanion/hooks/useCompanionSteps";
-import useFirstStepCompanionState from "~/screens/SyncOnboarding/TwoStepStepper/useFirstStepCompanionState";
-import { FirstStepCompanionStepKey } from "~/screens/SyncOnboarding/TwoStepStepper/types";
-import { FirstStepSyncOnboardingProps, SEED_STATE, SeedPathStatus } from "./types";
+import { SEED_STATE, SeedPathStatus, UseFirstStepSyncOnboardingViewModelProps } from "./types";
 
-const POLLING_PERIOD_MS = 1_000;
+const POLLING_PERIOD_MS = 1000;
 const OPACITY_DURATION = 400;
 
 const fromSeedPhraseTypeToAnalyticsPropertyString = new Map<SeedPhraseType, string>([
@@ -51,7 +51,7 @@ export const useFirstStepSyncOnboardingViewModel = ({
   handleFinishStep,
   parentRef,
   analyticsSeedConfiguration,
-}: FirstStepSyncOnboardingProps) => {
+}: UseFirstStepSyncOnboardingViewModelProps) => {
   const { t } = useTranslation();
   const isFocused = useIsFocused();
 

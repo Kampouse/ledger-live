@@ -1,13 +1,13 @@
 import React from "react";
-import { useTranslation } from "~/context/Locale";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Animated from "react-native-reanimated";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Flex, VerticalTimeline } from "@ledgerhq/native-ui";
 import { TrackScreen } from "~/analytics";
+import { useTranslation } from "~/context/Locale";
 import { FirstStepCompanionStepKey } from "~/screens/SyncOnboarding/TwoStepStepper/types";
-import CollapsibleStep from "LLM/features/Onboarding/screens/SyncOnboardingCompanion/components/CollapsibleStep";
 import BackgroundGreen from "LLM/features/Onboarding/screens/SyncOnboardingCompanion/assets/BackgroundGreen";
-import DeviceSeededSuccessPanel from "../DeviceSeededSuccessPanel";
+import CollapsibleStep from "LLM/features/Onboarding/screens/SyncOnboardingCompanion/components/CollapsibleStep";
+import DeviceSeededSuccessPanel from "./DeviceSeededSuccessPanel";
 import { useFirstStepSyncOnboardingViewModel } from "./useFirstStepSyncOnboardingViewModel";
 import { FirstStepSyncOnboardingProps } from "./types";
 
