@@ -2,6 +2,7 @@ import { TokenCurrency } from "@ledgerhq/types-cryptoassets";
 import { BigNumber } from "bignumber.js";
 import liveNetwork from "@ledgerhq/live-network";
 import { getCoinConfig } from "../config";
+import { getChainDefuserPrices } from "./chaindefuser";
 
 /**
  * NEP-141 token metadata from NearBlocks
@@ -12,18 +13,23 @@ export type NearTokenMetadata = {
   symbol: string;
   decimals: number;
   icon?: string;
-  price?: string;
+  price?: string; // NearBlocks price (fallback)
 };
 
 /**
- * Token with balance (combines NearBlocks metadata + RPC balance)
+ * Token with balance (combines NearBlocks metadata + RPC balance + Oracle price)
  */
 export type NearToken = NearTokenMetadata & {
   balance: string; // Raw balance from RPC
+  price?: {
+    usd: number; // USD price (from ChainDefuser or NearBlocks)
+    lastUpdated?: number; // Timestamp (ChainDefuser only)
+    source: "chaindefuser" | "nearblocks"; // Price source
+  };
 };
 
 /**
- * Fetch token metadata from NearBlocks
+ * Fetch token metadata from NearBlocks (includes price field as fallback)
  */
 async function getTokenMetadata(contract: string): Promise<NearTokenMetadata | null> {
   const currencyConfig = getCoinConfig();
@@ -74,7 +80,7 @@ async function getTokenBalance(contract: string, accountId: string): Promise<str
 
 /**
  * Fetch all NEP-141 tokens for a NEAR account
- * Uses NearBlocks for discovery + RPC for balances
+ * Uses NearBlocks for discovery + RPC for balances + Pyth Oracle for prices
  */
 export async function getAccountTokens(address: string): Promise<NearToken[]> {
   const currencyConfig = getCoinConfig();
@@ -94,10 +100,13 @@ export async function getAccountTokens(address: string): Promise<NearToken[]> {
     const ftContracts = response.data.tokens?.fts || [];
     console.log(`Found ${ftContracts.length} NEP-141 tokens for ${address}`);
 
-    // Step 2: Fetch metadata and balance for each token
+    // Step 2: Fetch ChainDefuser prices (reliable, real-time)
+    const oraclePrices = await getChainDefuserPrices();
+
+    // Step 3: Fetch metadata and balance for each token
     const tokens = await Promise.all(
       ftContracts.map(async (contract): Promise<NearToken | null> => {
-        // Get metadata from NearBlocks
+        // Get metadata from NearBlocks (includes price field as fallback)
         const metadata = await getTokenMetadata(contract);
         if (!metadata) return null;
 
@@ -107,9 +116,32 @@ export async function getAccountTokens(address: string): Promise<NearToken[]> {
         // Skip tokens with zero balance
         if (balance === "0") return null;
 
+        // Try to get price from ChainDefuser first (reliable, real-time)
+        let priceData: NearToken["price"] = null;
+        const chainDefuserPrice = oraclePrices.get(contract);
+
+        if (chainDefuserPrice) {
+          // Use ChainDefuser price (reliable, real-time API)
+          priceData = {
+            usd: chainDefuserPrice.usd,
+            lastUpdated: chainDefuserPrice.lastUpdated,
+            source: "chaindefuser",
+          };
+        } else if (metadata.price) {
+          // Fallback to NearBlocks price (if ChainDefuser doesn't have it)
+          const nearblocksPrice = parseFloat(metadata.price);
+          if (!isNaN(nearblocksPrice) && nearblocksPrice > 0) {
+            priceData = {
+              usd: nearblocksPrice,
+              source: "nearblocks",
+            };
+          }
+        }
+
         return {
           ...metadata,
           balance,
+          price: priceData,
         };
       })
     );
