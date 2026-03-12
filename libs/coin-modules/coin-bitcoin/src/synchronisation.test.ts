@@ -615,7 +615,7 @@ describe("reduceShieldedSyncResult", () => {
         blockHeight: 5000,
         operations: [],
         balance: new BigNumber(890),
-      }
+      },
     });
   });
 
