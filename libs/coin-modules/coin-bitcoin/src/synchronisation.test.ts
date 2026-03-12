@@ -472,7 +472,7 @@ describe("getTxType", () => {
     expect(getTxType(tx)).toBe("SHIELDED_TX_ORCHARD_OUT");
   });
 
-  it("should return SHIELDED_TX_ORCHARD_INTERNAL when transfer_type is internal", () => {
+  it("should return SHIELDED_TX_INTERNAL when transfer_type is internal", () => {
     const tx: ShieldedTransaction = {
       id: "tx3",
       hex: "00",
@@ -485,7 +485,7 @@ describe("getTxType", () => {
         sapling_outputs: [],
       },
     };
-    expect(getTxType(tx)).toBe("SHIELDED_TX_ORCHARD_INTERNAL");
+    expect(getTxType(tx)).toBe("SHIELDED_TX_INTERNAL");
   });
 
   it("should return UNKNOWN when decryptedData is undefined", () => {
@@ -574,7 +574,7 @@ describe("convertShieldedTransactionsToOperations", () => {
 
     expect(result).toHaveLength(3);
     expect(result[0].type).toBe("SHIELDED_TX_ORCHARD_OUT");
-    expect(result[1].type).toBe("SHIELDED_TX_ORCHARD_INTERNAL");
+    expect(result[1].type).toBe("SHIELDED_TX_INTERNAL");
     expect(result[2].type).toBe("UNKNOWN");
   });
 

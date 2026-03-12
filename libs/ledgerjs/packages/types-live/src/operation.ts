@@ -70,7 +70,7 @@ export type OperationType =
   | "SHIELDED_TX_SAPLING_OUT"
   | "SHIELDED_TX_ORCHARD_IN"
   | "SHIELDED_TX_ORCHARD_OUT"
-  | "SHIELDED_TX_ORCHARD_INTERNAL";
+  | "SHIELDED_TX_INTERNAL";
 
 export type OperationExtra = unknown;
 /**

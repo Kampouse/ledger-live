@@ -233,7 +233,7 @@ export const getTxType = (tx: ShieldedTransaction): OperationType => {
     return "SHIELDED_TX_ORCHARD_OUT";
   }
   if (tx.decryptedData?.orchard_outputs?.[0]?.transfer_type === "internal") {
-    return "SHIELDED_TX_ORCHARD_INTERNAL";
+    return "SHIELDED_TX_INTERNAL";
   }
   return "UNKNOWN";
 };
