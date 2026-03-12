@@ -53,7 +53,7 @@ export function createApi(
       // useAllAmount will be supported once private transaction logic is added.
       invariant(!txIntent.useAllAmount, "useAllAmount is not supported yet");
 
-      return craftTransaction({ currency, txIntent });
+      return craftTransaction({ currency, txIntent, feeConfiguration: null });
     },
     craftRawTransaction: (
       _transaction: string,

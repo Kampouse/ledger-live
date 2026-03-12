@@ -2,6 +2,7 @@ export interface AleoEncryptedRegistrationResponse {
   encrypted: string;
 }
 
+// TODO: maybe rename to AleoIntentRecord
 export interface AleoDecryptedRecordResponse {
   owner: string;
   data: Record<string, string>;
@@ -25,7 +26,7 @@ interface TransferPrivateIntent {
   type: "transfer_private";
   amount: string;
   to: string;
-  record: string;
+  record: AleoDecryptedRecordResponse;
 }
 
 interface TransferPublicIntent {
@@ -38,7 +39,7 @@ interface TransferPrivateToPublicIntent {
   type: "transfer_private_to_public";
   amount: string;
   to: string;
-  record: string;
+  record: AleoDecryptedRecordResponse;
 }
 
 interface TransferPublicToPrivateIntent {
@@ -52,7 +53,7 @@ interface FeePrivateIntent {
   base_fee: string;
   priority_fee: string;
   execution_id: string;
-  record: string;
+  record: AleoDecryptedRecordResponse;
 }
 
 interface FeePublicIntent {
@@ -69,6 +70,7 @@ export type Intent =
   | TransferPublicToPrivateIntent
   | FeePrivateIntent
   | FeePublicIntent;
+
 export interface AuthorizationResponse {
   authorization: string;
   execution_id: string;

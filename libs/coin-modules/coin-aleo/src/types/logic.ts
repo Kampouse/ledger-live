@@ -35,9 +35,23 @@ export type TransactionType = (typeof TRANSACTION_TYPE)[keyof typeof TRANSACTION
 export type AleoTransactionIntentData =
   | TxDataNotSupported
   | {
+      type: typeof TRANSACTION_TYPE.TRANSFER_PRIVATE;
+      record: AleoDecryptedRecordResponse;
+    }
+  | {
+      type: typeof TRANSACTION_TYPE.CONVERT_PRIVATE_TO_PUBLIC;
+      record: AleoDecryptedRecordResponse;
+    }
+  | {
       type: "fee_public";
       priorityFee?: number;
       executionId: string;
+    }
+  | {
+      type: "fee_private";
+      priorityFee?: number;
+      executionId: string;
+      record: AleoDecryptedRecordResponse;
     };
 
 export interface SignedAleoTransaction {

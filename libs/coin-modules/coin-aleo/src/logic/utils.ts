@@ -29,6 +29,8 @@ import type {
   AleoOperationExtra,
   TransactionPublic,
   TransactionPrivate,
+  AleoDecryptedRecordResponse,
+  AleoUnspentRecord,
 } from "../types";
 
 export function parseMicrocredits(microcreditsU64: string): string {
@@ -338,18 +340,32 @@ export function mapTransactionIntentToSdkIntent(
   const amount = txIntent.amount.toString();
 
   switch (type) {
-    case TRANSACTION_TYPE.TRANSFER_PUBLIC:
+    case TRANSACTION_TYPE.TRANSFER_PUBLIC: {
       return {
         type,
         amount,
         to,
       };
-    case TRANSACTION_TYPE.CONVERT_PUBLIC_TO_PRIVATE:
+    }
+    case TRANSACTION_TYPE.CONVERT_PUBLIC_TO_PRIVATE: {
       return {
         type: "transfer_public_to_private",
         amount,
         to,
       };
+    }
+    case TRANSACTION_TYPE.CONVERT_PRIVATE_TO_PUBLIC: {
+      if (!hasSpecificIntentData(txIntent, type)) {
+        throw new Error(`aleo: intent data is required for ${type}`);
+      }
+
+      return {
+        type: "transfer_private_to_public",
+        amount,
+        to,
+        record: txIntent.data.record,
+      };
+    }
     case "fee_public": {
       if (!hasSpecificIntentData(txIntent, type)) {
         throw new Error(`aleo: intent data is required for ${type}`);
@@ -412,15 +428,52 @@ export function createFeeIntent({
   baseFee,
   executionId,
   priorityFee = 0n,
+  record,
 }: {
   executionId: string;
   baseFee: bigint;
   priorityFee?: bigint;
+  record?: AleoDecryptedRecordResponse | null;
 }): Intent {
+  if (record) {
+    return {
+      type: "fee_private",
+      base_fee: baseFee.toString(),
+      priority_fee: priorityFee.toString(),
+      execution_id: executionId,
+      record,
+    };
+  }
+
   return {
     type: "fee_public",
     base_fee: baseFee.toString(),
     priority_fee: priorityFee.toString(),
     execution_id: executionId,
   };
+}
+
+export function findBestRecordForFee({
+  unspentRecords,
+  targetFee,
+  selectedAmountRecord,
+}: {
+  unspentRecords: AleoUnspentRecord[];
+  targetFee: BigNumber;
+  selectedAmountRecord: AleoDecryptedRecordResponse | null;
+}): AleoDecryptedRecordResponse | null {
+  const recordsSufficientForFee = unspentRecords.filter(
+    r => r.decryptedData !== selectedAmountRecord && new BigNumber(r.microcredits).gte(targetFee),
+  );
+
+  if (recordsSufficientForFee.length === 0) {
+    return null;
+  }
+
+  // find the smallest record that can cover the fee
+  const bestFeeRecord = recordsSufficientForFee.reduce((min, current) =>
+    new BigNumber(current.microcredits).lt(new BigNumber(min.microcredits)) ? current : min,
+  );
+
+  return bestFeeRecord.decryptedData;
 }

@@ -3,7 +3,7 @@ import type { AccountBridge } from "@ledgerhq/types-live";
 import { updateTransaction } from "@ledgerhq/coin-framework/bridge/jsHelpers";
 import aleoCoinConfig from "../config";
 import { estimateFees } from "../logic";
-import { calculateAmount } from "../logic/utils";
+import { calculateAmount, findBestRecordForFee, isPrivateTransaction } from "../logic/utils";
 import type { AleoAccount, Transaction as AleoTransaction } from "../types";
 
 export const prepareTransaction: AccountBridge<
@@ -18,6 +18,28 @@ export const prepareTransaction: AccountBridge<
 
   const estimatedFees = new BigNumber(feeEstimation.value.toString());
   const calculatedAmount = calculateAmount({ transaction, account, estimatedFees });
+
+  if (isPrivateTransaction(transaction)) {
+    const feeRecord = findBestRecordForFee({
+      unspentRecords: account.aleoResources?.unspentPrivateRecords ?? [],
+      selectedAmountRecord: transaction.amountRecord,
+      targetFee: estimatedFees,
+    });
+
+    console.log("*** prepareTransaction - updating fee record", {
+      account,
+      transaction,
+      calculatedAmount,
+      estimatedFees,
+      feeRecord,
+    });
+
+    return updateTransaction(transaction, {
+      amount: calculatedAmount.amount,
+      fees: estimatedFees,
+      feeRecord,
+    });
+  }
 
   return updateTransaction(transaction, {
     amount: calculatedAmount.amount,

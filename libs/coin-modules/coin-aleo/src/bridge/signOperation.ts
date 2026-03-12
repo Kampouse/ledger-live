@@ -8,17 +8,24 @@ import type {
 import type { SignerContext } from "@ledgerhq/coin-framework/signer";
 import invariant from "invariant";
 import { decodeAccountId } from "@ledgerhq/coin-framework/lib/account/accountId";
-import type {
-  Transaction,
-  AleoSigner,
-  AleoAccount,
-  SignedAleoTransaction,
-  FeeConfiguration,
-  AleoTransactionIntentData,
+import {
+  type Transaction,
+  type AleoSigner,
+  type AleoAccount,
+  type SignedAleoTransaction,
+  type FeeConfiguration,
+  type AleoTransactionIntentData,
+  PreparedRequestResponse,
 } from "../types";
 import { sdkClient } from "../network/sdk";
-import { createFeeIntent, toHex } from "../logic/utils";
 import { craftTransaction } from "../logic";
+import {
+  createFeeIntent,
+  fromHex,
+  isPrivateTransaction,
+  mapTransactionIntentToSdkIntent,
+  toHex,
+} from "../logic/utils";
 import { buildOptimisticOperation } from "./buildOptimisticOperation";
 
 export const buildSignOperation =
@@ -41,7 +48,7 @@ export const buildSignOperation =
           };
 
           const feeConfiguration: FeeConfiguration = {
-            function_name: "fee_public",
+            function_name: isPrivateTransaction(transaction) ? "fee_private" : "fee_public",
             max_base_fee: transaction.fees.toString(),
             max_priority_fee: "0",
           };
@@ -55,15 +62,24 @@ export const buildSignOperation =
             sender: account.freshAddress,
             type: transaction.mode,
             ...(transaction.useAllAmount && { useAllAmount: true }),
+            ...(isPrivateTransaction(transaction) && {
+              data: {
+                type: transaction.mode,
+                record: transaction.amountRecord,
+              },
+            }),
           };
 
           // 2. create transaction request from intent
-          const request = await craftTransaction({
+          const hexRequest = await craftTransaction({
             currency: account.currency,
             viewKey,
             txIntent,
             feeConfiguration,
           });
+
+          // @ts-expect-error - adjust
+          const request = fromHex<PreparedRequestResponse>(hexRequest);
 
           console.log("signOperation - request", { txIntent, request, feeConfiguration });
 
@@ -89,6 +105,9 @@ export const buildSignOperation =
             const feeIntent = createFeeIntent({
               baseFee: customFees.value,
               executionId: authorization.execution_id,
+              ...(isPrivateTransaction(transaction) && {
+                record: transaction.feeRecord,
+              }),
             });
 
             const feeRequest = await sdkClient.createRequestFromIntent({
