@@ -9,18 +9,19 @@ import { ethers, JsonRpcProvider } from "ethers";
 import ERC20Abi from "../../abis/erc20.abi.json";
 import OptimismGasPriceOracleAbi from "../../abis/optimismGasPriceOracle.abi.json";
 import ScrollGasPriceOracleAbi from "../../abis/scrollGasPriceOracle.abi.json";
-import { getCoinConfig } from "../../config";
+import { ExternalNodeConfig } from "../../config";
 import { GasEstimationError, InsufficientFunds, UnsupportedRpcMethodError } from "../../errors";
 import { FeeHistory } from "../../types";
 import { safeEncodeEIP55, normalizeAddress } from "../../utils";
 import { hasErrorCode, isUnsupportedRpcMethodError } from "./rpc.errors";
 import {
   NodeApi,
-  isExternalNodeConfig,
   ERC20Transfer,
   PrefetchedBlockTransaction,
   LogWithAddress,
   TransactionReceipt,
+  TraceBlockItem,
+  isTraceBlockCallAction,
 } from "./types";
 
 /**
@@ -95,18 +96,13 @@ const PROVIDERS_BY_RPC: Record<string, JsonRpcProvider> = {};
 export async function withApi<T>(
   currency: CryptoCurrency,
   execute: (api: JsonRpcProvider) => Promise<T>,
-  retries = DEFAULT_RETRIES_RPC_METHODS,
+  nodeConfig: ExternalNodeConfig,
 ): Promise<T> {
-  const config = getCoinConfig(currency).info;
-
-  const { node } = config || /* istanbul ignore next: catched right after if empty */ {};
-  if (!isExternalNodeConfig(node)) {
-    throw new Error("Currency doesn't have an RPC node provided");
-  }
+  const retries = nodeConfig.retries ?? DEFAULT_RETRIES_RPC_METHODS;
   try {
     if (!PROVIDERS_BY_RPC[currency.id]) {
       const chainId = currency.ethereumLikeInfo?.chainId;
-      PROVIDERS_BY_RPC[currency.id] = new JsonRpcProvider(node.uri, chainId);
+      PROVIDERS_BY_RPC[currency.id] = new JsonRpcProvider(nodeConfig.uri, chainId);
     }
 
     const provider = PROVIDERS_BY_RPC[currency.id];
@@ -115,8 +111,7 @@ export async function withApi<T>(
     if (retries) {
       // wait the RPC timeout before trying again
       await delay(RPC_TIMEOUT);
-      // decrement with prefix here or it won't work
-      return withApi<T>(currency, execute, --retries);
+      return withApi<T>(currency, execute, { ...nodeConfig, retries: retries - 1 });
     }
     throw e;
   }
@@ -125,279 +120,382 @@ export async function withApi<T>(
 /**
  * Get a transaction by hash
  */
-export const getTransaction: NodeApi["getTransaction"] = (currency, txHash) =>
-  withApi(currency, async api => {
-    const [tx, receipt] = await Promise.all([
-      api.getTransaction(txHash),
-      api.getTransactionReceipt(txHash),
-    ]);
+function makeGetTransaction(nodeConfig: ExternalNodeConfig): NodeApi["getTransaction"] {
+  return (currency, txHash) =>
+    withApi(
+      currency,
+      async api => {
+        const [tx, receipt] = await Promise.all([
+          api.getTransaction(txHash),
+          api.getTransactionReceipt(txHash),
+        ]);
 
-    if (!tx || !receipt) {
-      throw new Error("Transaction or receipt not found");
-    }
+        if (!tx || !receipt) {
+          throw new Error("Transaction or receipt not found");
+        }
 
-    return {
-      hash: tx.hash,
-      blockHeight: tx.blockNumber ?? undefined,
-      blockHash: tx.blockHash ?? undefined,
-      nonce: tx.nonce,
-      gasUsed: receipt.gasUsed.toString(),
-      gasPrice: receipt.gasPrice.toString(),
-      status: receipt.status,
-      value: tx.value.toString(),
-      from: tx.from,
-      to: tx.to ?? undefined,
-      erc20Transfers: parseERC20TransfersFromLogs(receipt.logs),
-    };
-  });
-
-/**
- * Get the balance of an address
- */
-export const getCoinBalance: NodeApi["getCoinBalance"] = (currency, address) =>
-  withApi(currency, async api => {
-    const balance = await api.getBalance(normalizeAddress(address));
-    return new BigNumber(balance.toString());
-  });
+        return {
+          hash: tx.hash,
+          blockHeight: tx.blockNumber ?? undefined,
+          blockHash: tx.blockHash ?? undefined,
+          nonce: tx.nonce,
+          gasUsed: receipt.gasUsed.toString(),
+          gasPrice: receipt.gasPrice.toString(),
+          status: receipt.status,
+          value: tx.value.toString(),
+          from: tx.from,
+          to: tx.to ?? undefined,
+          erc20Transfers: parseERC20TransfersFromLogs(receipt.logs),
+        };
+      },
+      nodeConfig,
+    );
+}
 
 /**
  * Get the balance of an address
  */
-export const getTokenBalance: NodeApi["getTokenBalance"] = (currency, address, contractAddress) =>
-  withApi(currency, async api => {
-    const erc20 = new ethers.Contract(normalizeAddress(contractAddress), ERC20Abi, api);
-    const balance = await erc20.balanceOf(normalizeAddress(address));
-    return new BigNumber(balance.toString());
-  });
-
+function makeGetCoinBalance(nodeConfig: ExternalNodeConfig): NodeApi["getCoinBalance"] {
+  return (currency, address) =>
+    withApi(
+      currency,
+      async api => {
+        const balance = await api.getBalance(normalizeAddress(address));
+        return new BigNumber(balance.toString());
+      },
+      nodeConfig,
+    );
+}
+/**
+ * Get the balance of an address
+ */
+function makeGetTokenBalance(nodeConfig: ExternalNodeConfig): NodeApi["getTokenBalance"] {
+  return (currency, address, contractAddress) =>
+    withApi(
+      currency,
+      async api => {
+        const erc20 = new ethers.Contract(normalizeAddress(contractAddress), ERC20Abi, api);
+        const balance = await erc20.balanceOf(normalizeAddress(address));
+        return new BigNumber(balance.toString());
+      },
+      nodeConfig,
+    );
+}
 /**
  * Get account nonce
  */
-export const getTransactionCount: NodeApi["getTransactionCount"] = (currency, address) =>
-  withApi(currency, async api => {
-    return api.getTransactionCount(normalizeAddress(address), "pending");
-  });
+function makeGetTransactionCount(nodeConfig: ExternalNodeConfig): NodeApi["getTransactionCount"] {
+  return (currency, address) =>
+    withApi(
+      currency,
+      async api => api.getTransactionCount(normalizeAddress(address), "pending"),
+      nodeConfig,
+    );
+}
 
 /**
- * Get an estimated gas limit for a transaction
+ * Get an estimated gas limit for a transaction.
+ * Uses retries: 0 so we don't retry when estimation fails for valid reasons (e.g. insufficient funds).
  */
-export const getGasEstimation: NodeApi["getGasEstimation"] = (account, transaction) =>
-  withApi(
-    account.currency,
-    async api => {
-      const to = transaction.recipient ? normalizeAddress(transaction.recipient) : undefined;
-      const value = BigInt(transaction.amount.toFixed(0));
-      const data = transaction.data ? `0x${transaction.data.toString("hex")}` : "";
+function makeGetGasEstimation(nodeConfig: ExternalNodeConfig): NodeApi["getGasEstimation"] {
+  return (account, transaction) =>
+    withApi(
+      account.currency,
+      async api => {
+        const to = transaction.recipient ? normalizeAddress(transaction.recipient) : undefined;
+        const value = BigInt(transaction.amount.toFixed(0));
+        const data = transaction.data ? `0x${transaction.data.toString("hex")}` : "";
 
-      try {
-        const gasEstimation = await api.estimateGas({
-          ...(to ? { to } : /* istanbul ignore next: no problem not having a to */ {}),
-          from: normalizeAddress(account.freshAddress), // Necessary as no signature to infer the sender
-          value,
-          data,
-        });
+        try {
+          const gasEstimation = await api.estimateGas({
+            ...(to ? { to } : /* istanbul ignore next: no problem not having a to */ {}),
+            from: normalizeAddress(account.freshAddress), // Necessary as no signature to infer the sender
+            value,
+            data,
+          });
 
-        return new BigNumber(gasEstimation.toString());
-      } catch (e) {
-        log("error", "EVM Family: Gas Estimation Error", e);
-        throw new GasEstimationError();
-      }
-    },
-    // we don't want to retry this method because it can fail for valid reasons
-    0,
-  );
+          return new BigNumber(gasEstimation.toString());
+        } catch (e) {
+          log("error", "EVM Family: Gas Estimation Error", e);
+          throw new GasEstimationError();
+        }
+      },
+      { ...nodeConfig, retries: 0 },
+    );
+}
 
 /**
  * Get an estimation of fees on the network
  */
-export const getFeeData: NodeApi["getFeeData"] = (currency, transaction) =>
-  withApi(currency, async api => {
-    const block = await api.getBlock("latest");
-    const currencySupports1559 = getEnv("EVM_FORCE_LEGACY_TRANSACTIONS")
-      ? false
-      : transaction.type === 2 && Boolean(block?.baseFeePerGas);
+function makeGetFeeData(nodeConfig: ExternalNodeConfig): NodeApi["getFeeData"] {
+  return (currency, transaction) =>
+    withApi(
+      currency,
+      async api => {
+        const block = await api.getBlock("latest");
+        const currencySupports1559 = getEnv("EVM_FORCE_LEGACY_TRANSACTIONS")
+          ? false
+          : transaction.type === 2 && Boolean(block?.baseFeePerGas);
 
-    const feeData = await (async (): Promise<
-      | {
-          maxPriorityFeePerGas: BigNumber;
-          maxFeePerGas: BigNumber;
-          nextBaseFee: BigNumber;
-          gasPrice?: undefined;
-        }
-      | {
-          maxPriorityFeePerGas?: undefined;
-          maxFeePerGas?: undefined;
-          nextBaseFee?: undefined;
-          gasPrice: BigNumber;
-        }
-    > => {
-      if (currencySupports1559) {
-        const feeHistory: FeeHistory = await api.send("eth_feeHistory", [
-          "0x5", // Fetching the history for 5 blocks
-          "latest", // from the latest block
-          [50], // 50% percentile sample
-        ]);
-        // Taking the average priority fee used on the last 5 blocks
-        const maxPriorityFeeAverage = feeHistory.reward
-          ? feeHistory.reward
-              .reduce((acc, [curr]) => acc.plus(new BigNumber(curr)), new BigNumber(0))
-              .dividedToIntegerBy(feeHistory.reward.length)
-          : new BigNumber(0);
+        const feeData = await (async (): Promise<
+          | {
+              maxPriorityFeePerGas: BigNumber;
+              maxFeePerGas: BigNumber;
+              nextBaseFee: BigNumber;
+              gasPrice?: undefined;
+            }
+          | {
+              maxPriorityFeePerGas?: undefined;
+              maxFeePerGas?: undefined;
+              nextBaseFee?: undefined;
+              gasPrice: BigNumber;
+            }
+        > => {
+          if (currencySupports1559) {
+            const feeHistory: FeeHistory = await api.send("eth_feeHistory", [
+              "0x5", // Fetching the history for 5 blocks
+              "latest", // from the latest block
+              [50], // 50% percentile sample
+            ]);
+            // Taking the average priority fee used on the last 5 blocks
+            const maxPriorityFeeAverage = feeHistory.reward
+              ? feeHistory.reward
+                  .reduce((acc, [curr]) => acc.plus(new BigNumber(curr)), new BigNumber(0))
+                  .dividedToIntegerBy(feeHistory.reward.length)
+              : new BigNumber(0);
 
-        // A maxPriorityFeePerGas too low might make a transaction stuck forever
-        // As a safety measure, if maxPriorityFeePerGas is zero
-        // we enforce a 1 Gwei value
-        const maxPriorityFeePerGas = maxPriorityFeeAverage.isZero()
-          ? getMaxPriorityFeePerGas(currency)
-          : maxPriorityFeeAverage;
+            // A maxPriorityFeePerGas too low might make a transaction stuck forever
+            // As a safety measure, if maxPriorityFeePerGas is zero
+            // we enforce a 1 Gwei value
+            const maxPriorityFeePerGas = maxPriorityFeeAverage.isZero()
+              ? getMaxPriorityFeePerGas(currency)
+              : maxPriorityFeeAverage;
 
-        const nextBaseFee = new BigNumber(
-          feeHistory.baseFeePerGas[feeHistory.baseFeePerGas.length - 1],
-        );
+            const nextBaseFee = new BigNumber(
+              feeHistory.baseFeePerGas[feeHistory.baseFeePerGas.length - 1],
+            );
+
+            return {
+              maxPriorityFeePerGas,
+              maxFeePerGas: nextBaseFee.multipliedBy(2).plus(maxPriorityFeePerGas),
+              nextBaseFee,
+            };
+          } else {
+            const gasPrice = (await api.getFeeData()).gasPrice;
+
+            return {
+              gasPrice: new BigNumber(gasPrice?.toString() ?? "0"),
+            };
+          }
+        })();
 
         return {
-          maxPriorityFeePerGas,
-          maxFeePerGas: nextBaseFee.multipliedBy(2).plus(maxPriorityFeePerGas),
-          nextBaseFee,
+          maxFeePerGas: feeData.maxFeePerGas
+            ? new BigNumber(feeData.maxFeePerGas.toString())
+            : null,
+          maxPriorityFeePerGas: feeData.maxPriorityFeePerGas
+            ? new BigNumber(feeData.maxPriorityFeePerGas.toString())
+            : null,
+          gasPrice: feeData.gasPrice ? new BigNumber(feeData.gasPrice.toString()) : null,
+          nextBaseFee: feeData.nextBaseFee ? new BigNumber(feeData.nextBaseFee.toString()) : null,
         };
-      } else {
-        const gasPrice = (await api.getFeeData()).gasPrice;
-
-        return {
-          gasPrice: new BigNumber(gasPrice?.toString() ?? "0"),
-        };
-      }
-    })();
-
-    return {
-      maxFeePerGas: feeData.maxFeePerGas ? new BigNumber(feeData.maxFeePerGas.toString()) : null,
-      maxPriorityFeePerGas: feeData.maxPriorityFeePerGas
-        ? new BigNumber(feeData.maxPriorityFeePerGas.toString())
-        : null,
-      gasPrice: feeData.gasPrice ? new BigNumber(feeData.gasPrice.toString()) : null,
-      nextBaseFee: feeData.nextBaseFee ? new BigNumber(feeData.nextBaseFee.toString()) : null,
-    };
-  });
+      },
+      nodeConfig,
+    );
+}
 
 /**
- * Broadcast a serialized transaction and returns its hash
+ * Broadcast a serialized transaction and returns its hash.
+ * Uses retries: 0 so we don't retry on broadcast failures (e.g. insufficient funds).
  */
-export const broadcastTransaction: NodeApi["broadcastTransaction"] = (currency, signedTxHex) =>
-  withApi(
-    currency,
-    async api => {
-      try {
-        const { hash } = await api.broadcastTransaction(signedTxHex);
-        return hash;
-      } catch (e) {
-        if (hasErrorCode(e, "INSUFFICIENT_FUNDS")) {
-          log("error", "EVM Family: Wrong estimation of fees", e);
-          throw new InsufficientFunds();
+function makeBroadcastTransaction(nodeConfig: ExternalNodeConfig): NodeApi["broadcastTransaction"] {
+  return (currency, signedTxHex) =>
+    withApi(
+      currency,
+      async api => {
+        try {
+          const { hash } = await api.broadcastTransaction(signedTxHex);
+          return hash;
+        } catch (e) {
+          if (hasErrorCode(e, "INSUFFICIENT_FUNDS")) {
+            log("error", "EVM Family: Wrong estimation of fees", e);
+            throw new InsufficientFunds();
+          }
+          throw e;
         }
-        throw e;
-      }
-    },
-    0,
-  );
+      },
+      { ...nodeConfig, retries: 0 },
+    );
+}
 
 /**
  * Get the informations about a block by block height
  */
-export const getBlockByHeight: NodeApi["getBlockByHeight"] = (
-  currency,
-  blockHeight = "latest",
-  prefetchTxs = false,
-) =>
-  withApi(currency, async api => {
-    const block = await api.getBlock(blockHeight, prefetchTxs);
+function makeGetBlockByHeight(nodeConfig: ExternalNodeConfig): NodeApi["getBlockByHeight"] {
+  return (currency, blockHeight = "latest", prefetchTxs = false) =>
+    withApi(
+      currency,
+      async api => {
+        const block = await api.getBlock(blockHeight, prefetchTxs);
 
-    if (!block) {
-      throw new Error(`Block ${blockHeight} not found`);
-    }
+        if (!block) {
+          throw new Error(`Block ${blockHeight} not found`);
+        }
 
-    if (!block.hash) {
-      throw new Error(`Block ${blockHeight} is missing hash`);
-    }
+        if (!block.hash) {
+          throw new Error(`Block ${blockHeight} is missing hash`);
+        }
 
-    const transactionHashes =
-      block.transactions === undefined
-        ? undefined
-        : block.transactions.map((tx, index) => {
-            if (typeof tx !== "string") {
-              throw new TypeError(
-                `Block ${blockHeight} contains malformed transaction hash at index ${index}`,
-              );
-            }
-            return tx;
-          });
+        const transactionHashes =
+          block.transactions === undefined
+            ? undefined
+            : block.transactions.map((tx, index) => {
+                if (typeof tx !== "string") {
+                  throw new TypeError(
+                    `Block ${blockHeight} contains malformed transaction hash at index ${index}`,
+                  );
+                }
+                return tx;
+              });
 
-    const prefetchedTransactions = prefetchTxs ? getPrefetchedBlockTransactions(block) : undefined;
-    const transactions = prefetchedTransactions?.map((tx, index) => {
-      if (!isPrefetchedBlockTransaction(tx))
-        throw new Error(
-          `Block ${blockHeight} contains malformed prefetched transaction at index ${index}`,
-        );
+        const prefetchedTransactions = prefetchTxs
+          ? getPrefetchedBlockTransactions(block)
+          : undefined;
+        const transactions = prefetchedTransactions?.map((tx, index) => {
+          if (!isPrefetchedBlockTransaction(tx))
+            throw new Error(
+              `Block ${blockHeight} contains malformed prefetched transaction at index ${index}`,
+            );
 
-      return {
-        hash: tx.hash,
-        value: tx.value.toString(),
-        from: tx.from,
-        to: tx.to ?? undefined,
-      };
-    });
+          return {
+            hash: tx.hash,
+            value: tx.value.toString(),
+            from: tx.from,
+            to: tx.to ?? undefined,
+          };
+        });
 
-    return {
-      hash: block.hash,
-      height: block.number ?? 0,
-      // timestamp is returned in seconds by getBlock, we need milliseconds
-      timestamp: block.timestamp * 1000,
-      parentHash: block.parentHash,
-      ...(transactions !== undefined && { transactions }),
-      ...(transactionHashes !== undefined && { transactionHashes }),
-    };
-  });
+        return {
+          hash: block.hash,
+          height: block.number ?? 0,
+          // timestamp is returned in seconds by getBlock, we need milliseconds
+          timestamp: block.timestamp * 1000,
+          parentHash: block.parentHash,
+          ...(transactions !== undefined && { transactions }),
+          ...(transactionHashes !== undefined && { transactionHashes }),
+        };
+      },
+      nodeConfig,
+    );
+}
 
 /**
  * Get all transaction receipts for a block in one RPC call.
  * This method is not supported by all RPC providers.
  */
-export const getBlockReceipts: Exclude<NodeApi["getBlockReceipts"], undefined> = (
-  currency,
-  blockHeight = "latest",
-) =>
-  withApi(currency, async api => {
-    const blockTag = blockHeight === "latest" ? "latest" : ethers.toQuantity(blockHeight);
-    let receipts: unknown;
-    try {
-      receipts = await api.send("eth_getBlockReceipts", [blockTag]);
-    } catch (error) {
-      if (isUnsupportedRpcMethodError(error)) {
-        throw new UnsupportedRpcMethodError(
-          "eth_getBlockReceipts is not supported by this RPC provider",
-          {
-            method: "eth_getBlockReceipts",
-            rawError: error,
-          },
-        );
-      }
-      throw error;
-    }
+function makeGetBlockReceipts(
+  nodeConfig: ExternalNodeConfig,
+): Exclude<NodeApi["getBlockReceipts"], undefined> {
+  return (currency, blockHeight = "latest") =>
+    withApi(
+      currency,
+      async api => {
+        const blockTag = blockHeight === "latest" ? "latest" : ethers.toQuantity(blockHeight);
+        let receipts: unknown;
+        try {
+          receipts = await api.send("eth_getBlockReceipts", [blockTag]);
+        } catch (error) {
+          if (isUnsupportedRpcMethodError(error)) {
+            throw new UnsupportedRpcMethodError(
+              "eth_getBlockReceipts is not supported by this RPC provider",
+              {
+                method: "eth_getBlockReceipts",
+                rawError: error,
+              },
+            );
+          }
+          throw error;
+        }
 
-    if (!Array.isArray(receipts)) throw new Error("Invalid eth_getBlockReceipts response");
+        if (!Array.isArray(receipts)) throw new Error("Invalid eth_getBlockReceipts response");
 
-    return receipts.map((receipt, index) => {
-      if (!isTransactionReceipt(receipt))
-        throw new Error(`Malformed eth_getBlockReceipts response at index ${index}`);
+        return receipts.map((receipt, index) => {
+          if (!isTransactionReceipt(receipt))
+            throw new Error(`Malformed eth_getBlockReceipts response at index ${index}`);
 
-      return {
-        hash: receipt.transactionHash,
-        gasUsed: BigInt(receipt.gasUsed).toString(),
-        gasPrice: BigInt(receipt.effectiveGasPrice ?? receipt.gasPrice ?? "0x0").toString(),
-        status: receipt.status === null ? null : Number(receipt.status),
-        erc20Transfers: parseERC20TransfersFromLogs(receipt.logs),
-      };
-    });
-  });
+          return {
+            hash: receipt.transactionHash,
+            gasUsed: BigInt(receipt.gasUsed).toString(),
+            gasPrice: BigInt(receipt.effectiveGasPrice ?? receipt.gasPrice ?? "0x0").toString(),
+            status: receipt.status === null ? null : Number(receipt.status),
+            erc20Transfers: parseERC20TransfersFromLogs(receipt.logs),
+          };
+        });
+      },
+      nodeConfig,
+    );
+}
+
+/**
+ * Get execution traces for a block via trace_block RPC.
+ * Not supported by all RPC providers (e.g. Fantom supports it).
+ * @see https://www.quicknode.com/docs/ethereum/trace_block
+ */
+function makeTraceBlock(nodeConfig: ExternalNodeConfig): Exclude<NodeApi["traceBlock"], undefined> {
+  return (currency, blockHeight = "latest") =>
+    withApi(
+      currency,
+      async api => {
+        const blockTag = blockHeight === "latest" ? "latest" : ethers.toQuantity(blockHeight);
+        let traces: unknown;
+        try {
+          traces = await api.send("trace_block", [blockTag]);
+        } catch (error) {
+          if (isUnsupportedRpcMethodError(error)) {
+            throw new UnsupportedRpcMethodError(
+              "trace_block is not supported by this RPC provider",
+              {
+                method: "trace_block",
+                rawError: error,
+              },
+            );
+          }
+          throw error;
+        }
+
+        if (!Array.isArray(traces)) throw new Error("Invalid trace_block response");
+
+        return traces.map((trace, index) => {
+          if (!isTraceBlockItem(trace)) {
+            throw new Error(
+              `Malformed trace_block response at index ${index} ${JSON.stringify(trace)}`,
+            );
+          }
+          return trace;
+        });
+      },
+      nodeConfig,
+    );
+}
+
+function isTraceBlockItem(value: unknown): value is TraceBlockItem {
+  if (typeof value !== "object" || value === null) return false;
+  const o = value as Record<string, unknown>;
+  if (!o.action || typeof o.action !== "object" || o.action === null) return false;
+  const action = o.action as Record<string, unknown>;
+  if (o.error !== undefined && typeof o.error !== "string") return false;
+
+  const result = o.result;
+  const resultOk =
+    result === undefined ||
+    result === null ||
+    (typeof result === "object" &&
+      ((result as Record<string, unknown>).error === undefined ||
+        typeof (result as Record<string, unknown>).error === "string"));
+  const validCall = typeof o.transactionHash === "string" && resultOk;
+
+  return !isTraceBlockCallAction(action) || validCall;
+}
 
 function isPrefetchedBlockTransaction(value: unknown): value is PrefetchedBlockTransaction {
   return (
@@ -450,42 +548,43 @@ function isTransactionReceipt(value: unknown): value is TransactionReceipt {
  *
  * @see https://help.optimism.io/hc/en-us/articles/4411895794715-How-do-transaction-fees-on-Optimism-work-
  */
-export const getOptimismAdditionalFees: NodeApi["getOptimismAdditionalFees"] = makeLRUCache(
-  async (currency, transaction) =>
-    withApi(currency, async api => {
-      if (
-        ![
-          "optimism",
-          "optimism_sepolia",
-          "base",
-          "base_sepolia",
-          "blast",
-          "blast_sepolia",
-        ].includes(currency.id)
-      ) {
-        return new BigNumber(0);
-      }
+function makeGetOptimismAdditionalFees(
+  nodeConfig: ExternalNodeConfig,
+): NodeApi["getOptimismAdditionalFees"] {
+  return async (currency, transaction) =>
+    withApi(
+      currency,
+      async api => {
+        if (
+          ![
+            "optimism",
+            "optimism_sepolia",
+            "base",
+            "base_sepolia",
+            "blast",
+            "blast_sepolia",
+          ].includes(currency.id)
+        ) {
+          return new BigNumber(0);
+        }
 
-      // Fake signature is added to get the best approximation possible for the gas on L1
-      if (!transaction) {
-        return new BigNumber(0);
-      }
+        if (!transaction) {
+          return new BigNumber(0);
+        }
 
-      const optimismGasOracle = new ethers.Contract(
-        // contract address provided here
-        // @see https://community.optimism.io/docs/developers/build/transaction-fees/#displaying-fees-to-users
-        "0x420000000000000000000000000000000000000F",
-        OptimismGasPriceOracleAbi,
-        api,
-      );
-      const additionalL1Fees = await optimismGasOracle.getL1Fee(transaction);
-      return new BigNumber(additionalL1Fees.toString());
-    }),
-  (currency, transaction) => {
-    return "getOptimismL1BaseFee_" + currency.id + "_" + transaction;
-  },
-  { ttl: 15 * 1000 }, // preventing rate limit by caching this for at least 15sec
-);
+        const optimismGasOracle = new ethers.Contract(
+          // contract address provided here
+          // @see https://community.optimism.io/docs/developers/build/transaction-fees/#displaying-fees-to-users
+          "0x420000000000000000000000000000000000000F",
+          OptimismGasPriceOracleAbi,
+          api,
+        );
+        const additionalL1Fees = await optimismGasOracle.getL1Fee(transaction);
+        return new BigNumber(additionalL1Fees.toString());
+      },
+      nodeConfig,
+    );
+}
 
 /**
  * ⚠️ Blockchain specific
@@ -496,29 +595,34 @@ export const getOptimismAdditionalFees: NodeApi["getOptimismAdditionalFees"] = m
  *
  * @see https://docs.scroll.io/en/developers/transaction-fees-on-scroll/
  */
-export const getScrollAdditionalFees: NodeApi["getScrollAdditionalFees"] = (
-  currency,
-  transaction,
-) =>
-  withApi(currency, async api => {
-    if (!["scroll", "scroll_sepolia"].includes(currency.id)) {
-      return new BigNumber(0);
-    }
+function makeGetScrollAdditionalFees(
+  nodeConfig: ExternalNodeConfig,
+): NodeApi["getScrollAdditionalFees"] {
+  return (currency, transaction) =>
+    withApi(
+      currency,
+      async api => {
+        if (!["scroll", "scroll_sepolia"].includes(currency.id)) {
+          return new BigNumber(0);
+        }
 
-    if (!transaction) {
-      return new BigNumber(0);
-    }
+        if (!transaction) {
+          return new BigNumber(0);
+        }
 
-    const scrollGasOracle = new ethers.Contract(
-      // contract address provided here
-      // @see https://docs.scroll.io/en/developers/transaction-fees-on-scroll/#estimating-the-l1-data-fee
-      "0x5300000000000000000000000000000000000002",
-      ScrollGasPriceOracleAbi,
-      api,
+        const scrollGasOracle = new ethers.Contract(
+          // contract address provided here
+          // @see https://docs.scroll.io/en/developers/transaction-fees-on-scroll/#estimating-the-l1-data-fee
+          "0x5300000000000000000000000000000000000002",
+          ScrollGasPriceOracleAbi,
+          api,
+        );
+        const additionalL1Fees = await scrollGasOracle.getL1Fee(transaction);
+        return new BigNumber(additionalL1Fees.toString());
+      },
+      nodeConfig,
     );
-    const additionalL1Fees = await scrollGasOracle.getL1Fee(transaction);
-    return new BigNumber(additionalL1Fees.toString());
-  });
+}
 
 /* Get default maxPriorityFeePerGas by chain */
 const getMaxPriorityFeePerGas = (currency: CryptoCurrency): BigNumber => {
@@ -530,18 +634,33 @@ const getMaxPriorityFeePerGas = (currency: CryptoCurrency): BigNumber => {
   }
 };
 
-const node: NodeApi = {
-  getBlockByHeight,
-  getCoinBalance,
-  getTokenBalance,
-  getTransactionCount,
-  getTransaction,
-  getBlockReceipts,
-  getGasEstimation,
-  getFeeData,
-  broadcastTransaction,
-  getOptimismAdditionalFees,
-  getScrollAdditionalFees,
-};
+function cacheKeyOptimismL1Fees(
+  currency: CryptoCurrency,
+  transaction: Parameters<NodeApi["getOptimismAdditionalFees"]>[1],
+): string {
+  return "getOptimismL1BaseFee_" + currency.id + "_" + transaction;
+}
 
-export default node;
+export function createNodeApi(config: ExternalNodeConfig): NodeApi {
+  const getOptimismAdditionalFeesUncached = makeGetOptimismAdditionalFees(config);
+  return {
+    getBlockByHeight: makeGetBlockByHeight(config),
+    getCoinBalance: makeGetCoinBalance(config),
+    getTokenBalance: makeGetTokenBalance(config),
+    getTransactionCount: makeGetTransactionCount(config),
+    getTransaction: makeGetTransaction(config),
+    getBlockReceipts: makeGetBlockReceipts(config),
+    traceBlock: makeTraceBlock(config),
+    getGasEstimation: makeGetGasEstimation(config),
+    getFeeData: makeGetFeeData(config),
+    broadcastTransaction: makeBroadcastTransaction(config),
+    getOptimismAdditionalFees: makeLRUCache(
+      getOptimismAdditionalFeesUncached,
+      cacheKeyOptimismL1Fees,
+      {
+        ttl: 15 * 1000, // prevent rate limit by caching for at least 15s
+      },
+    ),
+    getScrollAdditionalFees: makeGetScrollAdditionalFees(config),
+  };
+}
