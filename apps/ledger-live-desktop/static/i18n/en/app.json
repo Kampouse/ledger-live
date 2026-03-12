@@ -8318,6 +8318,9 @@
         "public": "Public",
         "private": "Private"
       }
+    },
+    "summary": {
+      "proofGenerationWarning": "Sending from private balance requires proof generation. This may take some time"
     }
   },
   "updater": {

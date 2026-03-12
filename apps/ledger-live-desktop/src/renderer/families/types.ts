@@ -98,6 +98,21 @@ export type SummaryNetworkFeesRowProps = {
   feesUnit: Unit;
   estimatedFees: BigNumber;
   feesCurrency: TokenCurrency | CryptoCurrency;
+  transaction?: TransactionCommon;
+};
+
+export type SummaryAmountRowProps<
+  A extends Account,
+  T extends TransactionCommon,
+  TS extends TransactionStatus,
+> = {
+  account: A | TokenAccount;
+  parentAccount: A | null | undefined;
+  transaction: T;
+  status: TS;
+  amount: BigNumber;
+  unit: Unit | undefined;
+  currency: Currency;
 };
 
 /**
@@ -375,6 +390,11 @@ export type LLDCoinFamily<
   StepReceiveFundsPostAlert?: React.ComponentType<ReceiveStepProps>;
 
   /**
+   * Replace Amount row on Summary Step
+   */
+  StepSummaryAmountRow?: React.ComponentType<SummaryAmountRowProps<A, T, TS>>;
+
+  /**
    * Replace Networkfees row on Summary Step
    */
   StepSummaryNetworkFeesRow?: React.ComponentType<SummaryNetworkFeesRowProps>;
@@ -388,6 +408,16 @@ export type LLDCoinFamily<
    * Allow to add specific component in Send modal at the end of Summary Step
    */
   StepSummaryAdditionalRows?: React.ComponentType<{
+    account: A | TokenAccount;
+    parentAccount: A | null | undefined;
+    transaction: T;
+    status: TS;
+  }>;
+
+  /**
+   * Allow to add specific component in Send modal below the total spent block in Summary Step
+   */
+  StepSummaryPostTotalSpentAlert?: React.ComponentType<{
     account: A | TokenAccount;
     parentAccount: A | null | undefined;
     transaction: T;
