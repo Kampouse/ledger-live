@@ -24,7 +24,7 @@ test.describe("Portfolio", () => {
       await app.layout.goToPortfolio();
       await app.portfolio.checkBuySellButtonVisibility();
       await app.portfolio.checkStakeButtonVisibility();
-      await app.portfolio.checkSwapButtonVisibility();
+      await app.portfolio.checkEmbeddedSwapContainerVisibility();
       await app.portfolio.checkChartVisibility();
       await app.portfolio.checkAssetAllocationSection();
     },
