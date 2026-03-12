@@ -19,13 +19,7 @@ import {
 } from "../types";
 import { sdkClient } from "../network/sdk";
 import { craftTransaction } from "../logic";
-import {
-  createFeeIntent,
-  fromHex,
-  isPrivateTransaction,
-  mapTransactionIntentToSdkIntent,
-  toHex,
-} from "../logic/utils";
+import { createFeeIntent, fromHex, isPrivateTransaction, toHex } from "../logic/utils";
 import { buildOptimisticOperation } from "./buildOptimisticOperation";
 
 export const buildSignOperation =
@@ -71,17 +65,19 @@ export const buildSignOperation =
           };
 
           // 2. create transaction request from intent
-          const hexRequest = await craftTransaction({
+          const craftedTx = await craftTransaction({
             currency: account.currency,
             viewKey,
             txIntent,
             feeConfiguration,
           });
 
-          // @ts-expect-error - adjust
-          const request = fromHex<PreparedRequestResponse>(hexRequest);
+          console.log("signOperation - craft tx", { txIntent, craftedTx, feeConfiguration });
 
-          console.log("signOperation - request", { txIntent, request, feeConfiguration });
+          // @ts-expect-error - adjust
+          const request = fromHex<PreparedRequestResponse>(craftedTx.transaction);
+
+          console.log("signOperation - request", { request });
 
           const signedTx = await signerContext(deviceId, async signer => {
             // 3. sign transaction request
