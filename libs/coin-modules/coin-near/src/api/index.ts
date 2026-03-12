@@ -9,3 +9,5 @@ export {
   getStakingPositions,
   getValidators,
 } from "./node";
+export { getAccountTokens, createTokenAccount } from "./tokens";
+export type { NearBlocksToken } from "./tokens";

@@ -198,9 +198,11 @@ export const cryptocurrenciesById: Record<CryptoCurrencyId, CryptoCurrency> = {
       {
         address: "https://nearblocks.io/address/$address",
         tx: "https://nearblocks.io/txns/$hash",
+        token: "https://nearblocks.io/token/$contractAddress",
       },
     ],
     keywords: ["near"],
+    tokenTypes: ["nep141"],
   },
   aeternity: {
     type: "CryptoCurrency",

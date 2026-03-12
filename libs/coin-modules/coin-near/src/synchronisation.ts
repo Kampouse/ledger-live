@@ -1,7 +1,7 @@
 import { encodeAccountId } from "@ledgerhq/coin-framework/account/accountId";
 import type { GetAccountShape } from "@ledgerhq/coin-framework/bridge/jsHelpers";
 import { makeSync, mergeOps } from "@ledgerhq/coin-framework/bridge/jsHelpers";
-import { getAccount, getOperations } from "./api";
+import { getAccount, getOperations, getAccountTokens, createTokenAccount } from "./api";
 import { NearAccount } from "./types";
 
 export const getAccountShape: GetAccountShape<NearAccount> = async info => {
@@ -16,10 +16,28 @@ export const getAccountShape: GetAccountShape<NearAccount> = async info => {
     derivationMode,
   });
 
+  // Get native NEAR account data
   const { blockHeight, balance, spendableBalance, nearResources } = await getAccount(address);
 
+  // Get operations
   const newOperations = await getOperations(accountId, address);
   const operations = mergeOps(oldOperations, newOperations);
+
+  // Load NEP-141 tokens from NearBlocks indexer
+  let subAccounts = [];
+  try {
+    const tokens = await getAccountTokens(address);
+    console.log(`Found ${tokens.length} NEP-141 tokens for ${address}`);
+
+    subAccounts = tokens
+      .map(token => createTokenAccount(token, accountId, currency.id))
+      .filter(account => account !== null);
+
+    console.log(`Created ${subAccounts.length} token accounts with non-zero balance`);
+  } catch (error) {
+    console.error("Failed to load NEP-141 tokens:", error);
+    // Continue without tokens if fetch fails
+  }
 
   const shape = {
     id: accountId,
@@ -28,6 +46,7 @@ export const getAccountShape: GetAccountShape<NearAccount> = async info => {
     operationsCount: operations.length,
     blockHeight,
     nearResources,
+    subAccounts,
   };
 
   return { ...shape, operations };
