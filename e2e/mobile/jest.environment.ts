@@ -1,4 +1,9 @@
 import { takeSpeculosScreenshot } from "./utils/speculosUtils";
+import {
+  attachTestExecutionConsoleToAllure,
+  attachFailureLogsToAllure,
+} from "./utils/loggingUtils";
+import { getLogs } from "./bridge/server";
 import { Circus } from "@jest/types";
 import { logMemoryUsage, takeAppScreenshot, setupEnvironment } from "./helpers/commonHelpers";
 import { config as detoxConfig } from "detox/internals";
@@ -183,6 +188,13 @@ export default class TestEnvironment extends DetoxEnvironment {
     if (this.global.IS_FAILED && ["test_fn_start", "test_fn_failure"].includes(event.name)) {
       await takeSpeculosScreenshot();
       await takeAppScreenshot("Test Failure");
+      try {
+        await attachTestExecutionConsoleToAllure();
+        const logsPayload = await getLogs();
+        await attachFailureLogsToAllure(logsPayload);
+      } catch (err) {
+        console.warn("Failed to attach failure logs to Allure:", err);
+      }
     }
 
     if (event.name === "run_start") {
