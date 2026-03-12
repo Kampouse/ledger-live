@@ -11,6 +11,7 @@ import { useInternalAppIds } from "@ledgerhq/live-common/hooks/useInternalAppIds
 import { useFeature } from "@ledgerhq/live-common/featureFlags/index";
 import { INJECTED_JAVASCRIPT } from "./dappInject";
 import { NoAccountScreen } from "./NoAccountScreen";
+import { E2E_WEBVIEW_NETWORK_CAPTURE_SCRIPT } from "~/e2e/webviewNetworkLogCapture";
 
 const APPLICATION_NAME = `ledgerlivemobile/${VersionNumber.appVersion} llm-${Platform.OS}/${VersionNumber.appVersion}`;
 
@@ -104,7 +105,13 @@ export const WalletAPIWebview = forwardRef<WebviewAPI, WebviewProps>(
         webviewDebuggingEnabled={__DEV__}
         allowsUnsecureHttps={__DEV__ && !!Config.IGNORE_CERTIFICATE_ERRORS}
         javaScriptCanOpenWindowsAutomatically={javaScriptCanOpenWindowsAutomatically}
-        injectedJavaScriptBeforeContentLoaded={manifest.dapp ? INJECTED_JAVASCRIPT : undefined}
+        injectedJavaScriptBeforeContentLoaded={
+          Config.DETOX
+            ? E2E_WEBVIEW_NETWORK_CAPTURE_SCRIPT + (manifest.dapp ? INJECTED_JAVASCRIPT : "")
+            : manifest.dapp
+              ? INJECTED_JAVASCRIPT
+              : undefined
+        }
         {...webviewProps}
         {...webviewCacheOptions}
       />
