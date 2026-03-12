@@ -17,6 +17,7 @@ import { useOpenStakeDrawer } from "LLM/features/Stake";
 import type { EarnLiveAppNavigatorParamList } from "./types/EarnLiveAppNavigator";
 import type { BaseComposite, StackNavigatorProps } from "./types/helpers";
 import type { NavigationProp, ParamListBase } from "@react-navigation/native";
+import { EarnInfoBottomSheet } from "~/screens/PTX/Earn/EarnInfoBottomSheet";
 
 const Stack = createNativeStackNavigator<EarnLiveAppNavigatorParamList>();
 
@@ -172,6 +173,7 @@ const Earn = (props: NavigationProps) => {
       />
       <EarnProtocolInfoDrawer />
       <EarnInfoDrawer />
+      <EarnInfoBottomSheet />
       <EarnMenuDrawer navigation={navigation} />
     </>
   );

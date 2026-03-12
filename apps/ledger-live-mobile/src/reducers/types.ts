@@ -316,6 +316,10 @@ export type EarnState = {
     messageTitle?: string;
     learnMoreLink?: string;
   };
+  infoBottomSheet: {
+    message?: string;
+    messageTitle?: string;
+  };
   menuModal?: {
     title?: string;
     options: { label: string; metadata: OptionMetadata }[];
