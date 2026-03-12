@@ -27,6 +27,12 @@ describe("findFamilyConfigById", () => {
           index: 0,
           derivationPath: "",
           derivationMode: "",
+          initialAccount: {
+            blockHeight: 1,
+            privteInfo: {
+              ufvk: "uview123...",
+            },
+          },
         },
         {
           paginationConfig: {
