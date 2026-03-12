@@ -59,26 +59,24 @@ export const normalizeAndSubtract = (
 };
 
 /**
- * Converts fee value from Wei (18 decimals) to the target token's decimals.
- * This is needed for display purposes when the fee currency has different decimals than 18.
+ * Adjusts the decimals of a given number from 18 decimals to a specified number of target decimals.
  *
- * @param feeInWei - Fee value in Wei (18 decimals)
- * @param targetDecimals - Target decimals (e.g., 6 for USDC, 18 for CELO)
- * @returns Fee value adjusted to target decimals
+ * Native CELO uses 18 decimals by default. This function is designed to scale the value
+ * to the corresponding number in the target decimal system. If the `targetDecimals` is
+ * already 18, the input number remains unchanged.
  *
- * @example
- * // For USDC (6 decimals): 1000000000000000000 Wei -> 1000000 (6 decimals)
- * convertFeeDecimals(new BigNumber("1000000000000000000"), 6)
- * // Returns: BigNumber("1000000")
+ * @param {BigNumber} number - The numerical value to convert, represented as a BigNumber.
+ * @param {number} targetDecimals - The desired number of decimals to convert the value to.
+ * @returns {BigNumber} A new BigNumber instance adjusted to the specified target decimals.
  */
-export const convertFeeDecimals = (feeInWei: BigNumber, targetDecimals: number): BigNumber => {
+export const convertNumberDecimals = (number: BigNumber, targetDecimals: number): BigNumber => {
   // Native CELO has 18 decimals, so no conversion needed
   if (targetDecimals === 18) {
-    return feeInWei;
+    return number;
   }
 
   // Convert from 18 decimals to target decimals
   // e.g., for 6 decimals: divide by 10^(18-6) = 10^12
   const decimalDifference = 18 - targetDecimals;
-  return feeInWei.dividedBy(new BigNumber(10).pow(decimalDifference));
+  return number.dividedBy(new BigNumber(10).pow(decimalDifference));
 };

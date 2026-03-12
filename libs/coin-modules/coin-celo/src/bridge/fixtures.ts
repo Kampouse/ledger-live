@@ -180,7 +180,7 @@ const transactionFixture: Transaction = {
   fees: null,
   feeCurrency: null,
   feeCurrencyUnwrapped: null,
-  feeCurrencyAccount: null,
+  feeCurrencyAccountId: null,
 };
 
 const tokenTransactionFixture: Transaction = {
@@ -192,21 +192,21 @@ const transactionWithUsdcFeeFixture: Transaction = {
   ...transactionFixture,
   feeCurrency: "0xceba9300f2b948710d2653dd7b07f33a8b32118c" as `0x${string}`,
   feeCurrencyUnwrapped: "0xceba9300f2b948710d2653dd7b07f33a8b32118c" as `0x${string}`,
-  feeCurrencyAccount: usdcTokenAccount,
+  feeCurrencyAccountId: usdcTokenAccount.id,
 };
 
 const tokenTransactionWithUsdcFeeFixture: Transaction = {
   ...tokenTransactionFixture,
   feeCurrency: "0xceba9300f2b948710d2653dd7b07f33a8b32118c" as `0x${string}`,
   feeCurrencyUnwrapped: "0xceba9300f2b948710d2653dd7b07f33a8b32118c" as `0x${string}`,
-  feeCurrencyAccount: usdcTokenAccount,
+  feeCurrencyAccountId: usdcTokenAccount.id,
 };
 
 const tokenTransactionWithUsdtFeeFixture: Transaction = {
   ...tokenTransactionFixture,
   feeCurrency: "0x617f3112bf5397d0467d315cc709ef968d9ba546" as `0x${string}`,
   feeCurrencyUnwrapped: "0x617f3112bf5397d0467d315cc709ef968d9ba546" as `0x${string}`,
-  feeCurrencyAccount: usdtTokenAccount,
+  feeCurrencyAccountId: usdtTokenAccount.id,
 };
 
 export {

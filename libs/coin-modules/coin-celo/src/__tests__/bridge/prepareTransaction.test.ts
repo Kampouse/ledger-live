@@ -273,7 +273,7 @@ describe("prepareTransaction", () => {
     expect(transaction.feeCurrencyUnwrapped).toEqual(
       tokenTransactionWithUsdcFeeFixture.feeCurrencyUnwrapped,
     );
-    expect(transaction.feeCurrencyAccount).toEqual(usdcTokenAccount);
+    expect(transaction.feeCurrencyAccountId).toEqual(usdcTokenAccount.id);
   });
 
   it("should handle useAllAmount with fee currency in same token", async () => {
@@ -309,7 +309,7 @@ describe("prepareTransaction", () => {
         ...tokenTransactionFixture,
         feeCurrency: "0x617f3112bf5397d0467d315cc709ef968d9ba546" as `0x${string}`, // USDT
         feeCurrencyUnwrapped: "0x617f3112bf5397d0467d315cc709ef968d9ba546" as `0x${string}`,
-        feeCurrencyAccount:
+        feeCurrencyAccountId:
           accountWithTokenAccountFixture.subAccounts[
             accountWithTokenAccountFixture.subAccounts.length - 1
           ],

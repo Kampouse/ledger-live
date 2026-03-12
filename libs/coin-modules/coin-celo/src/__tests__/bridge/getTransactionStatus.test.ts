@@ -343,7 +343,11 @@ describe("getTransactionStatus", () => {
     const expectedFeeInUsdc = new BigNumber("1000000"); // 1 USDC in 6 decimals
 
     const transactionStatus = await getTransactionStatus(
-      { ...accountFixture, balance: BigNumber(123), spendableBalance: BigNumber(123) },
+      {
+        ...accountWithTokenAccountFixture,
+        balance: BigNumber(123),
+        spendableBalance: BigNumber(123),
+      },
       {
         ...transactionWithUsdcFeeFixture,
         recipient: "0x79D5A290D7ba4b99322d91b577589e8d0BF87072",
@@ -445,7 +449,7 @@ describe("getTransactionStatus", () => {
       ...tokenTransactionFixture,
       feeCurrency: "0xceba9300f2b948710d2653dd7b07f33a8b32118c" as `0x${string}`,
       feeCurrencyUnwrapped: "0xceba9300f2b948710d2653dd7b07f33a8b32118c" as `0x${string}`,
-      feeCurrencyAccount: usdcTokenAccount,
+      feeCurrencyAccountId: usdcTokenAccount.id,
       recipient: "0x79D5A290D7ba4b99322d91b577589e8d0BF87072",
       amount,
       fees: feeInWei,

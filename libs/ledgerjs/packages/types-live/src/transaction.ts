@@ -2,7 +2,6 @@ import type { BigNumber } from "bignumber.js";
 import type { Unit } from "@ledgerhq/types-cryptoassets";
 import type { DomainServiceResolution } from "./domain";
 import type { Operation, OperationRaw } from "./operation";
-import type { TokenAccount } from "./account";
 
 /**
  * TransactionSource identifies the origin of a transaction
@@ -163,8 +162,6 @@ export type TransactionStatusCommon = {
   totalSpent: BigNumber;
   // should the recipient be non editable
   recipientIsReadOnly?: boolean | undefined;
-  //  token in which the fees are going to be paid
-  feeCurrencyAccount?: TokenAccount | null | undefined;
 };
 /**
  *

@@ -1,47 +1,47 @@
 import BigNumber from "bignumber.js";
-import { convertFeeDecimals, isSameTokenAsFee, normalizeAndSubtract } from "../../bridge/utils";
+import { convertNumberDecimals, isSameTokenAsFee, normalizeAndSubtract } from "../../bridge/utils";
 
 describe("utils", () => {
   describe("convertFeeDecimals", () => {
     it("should return the same value when target decimals is 18", () => {
       const feeInWei = new BigNumber("1000000000000000000"); // 1 CELO in Wei
-      const result = convertFeeDecimals(feeInWei, 18);
+      const result = convertNumberDecimals(feeInWei, 18);
       expect(result).toEqual(feeInWei);
     });
 
     it("should convert from 18 decimals to 6 decimals (USDC)", () => {
       const feeInWei = new BigNumber("1000000000000000000"); // 1 CELO in Wei
-      const result = convertFeeDecimals(feeInWei, 6);
+      const result = convertNumberDecimals(feeInWei, 6);
       expect(result).toEqual(new BigNumber("1000000")); // 1 USDC in 6 decimals
     });
 
     it("should handle small fee amounts correctly", () => {
       const feeInWei = new BigNumber("100000000000000"); // 0.0001 CELO in Wei
-      const result = convertFeeDecimals(feeInWei, 6);
+      const result = convertNumberDecimals(feeInWei, 6);
       expect(result).toEqual(new BigNumber("100")); // 0.0001 USDC in 6 decimals
     });
 
     it("should handle large fee amounts correctly", () => {
       const feeInWei = new BigNumber("10000000000000000000"); // 10 CELO in Wei
-      const result = convertFeeDecimals(feeInWei, 6);
+      const result = convertNumberDecimals(feeInWei, 6);
       expect(result).toEqual(new BigNumber("10000000")); // 10 USDC in 6 decimals
     });
 
     it("should handle zero fee", () => {
       const feeInWei = new BigNumber("0");
-      const result = convertFeeDecimals(feeInWei, 6);
+      const result = convertNumberDecimals(feeInWei, 6);
       expect(result).toEqual(new BigNumber("0"));
     });
 
     it("should convert from 18 decimals to 8 decimals", () => {
       const feeInWei = new BigNumber("1000000000000000000"); // 1 CELO in Wei
-      const result = convertFeeDecimals(feeInWei, 8);
+      const result = convertNumberDecimals(feeInWei, 8);
       expect(result).toEqual(new BigNumber("100000000")); // 1 token in 8 decimals
     });
 
     it("should handle fractional results", () => {
       const feeInWei = new BigNumber("1500000000000000000"); // 1.5 CELO in Wei
-      const result = convertFeeDecimals(feeInWei, 6);
+      const result = convertNumberDecimals(feeInWei, 6);
       expect(result).toEqual(new BigNumber("1500000")); // 1.5 USDC in 6 decimals
     });
   });

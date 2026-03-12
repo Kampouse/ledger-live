@@ -9,7 +9,7 @@ import { CeloAccount, Transaction } from "../types";
 import createTransaction from "./createTransaction";
 import getTransactionStatus from "./getTransactionStatus";
 import prepareTransaction from "./prepareTransaction";
-import { isSameTokenAsFee, normalizeAndSubtract } from "./utils";
+import { convertNumberDecimals, isSameTokenAsFee, normalizeAndSubtract } from "./utils";
 
 export const estimateMaxSpendable: AccountBridge<
   Transaction,
@@ -40,9 +40,12 @@ export const estimateMaxSpendable: AccountBridge<
     return shouldSubtractFee
       ? BigNumber.max(
           0,
-          // we need to do it, since it used in directly in UI, otherwise it will display some huge number
-          normalizeAndSubtract(account.spendableBalance, fees).dividedBy(
-            new BigNumber(10).pow(18 - (tokenAccount?.token?.units[0].magnitude ?? 6)),
+          // we need to do it, since it used in directly in UI, otherwise it will display an incorrect max amount.
+          // For example, if return USDC(6 decimals currency) as an 18-decimal number, UI will try to divide it by 10^6,
+          // and will inflate number by 10^12
+          convertNumberDecimals(
+            normalizeAndSubtract(tokenAccount?.balance, fees),
+            tokenAccount?.token.units[0].magnitude,
           ),
         )
       : tokenAccount.spendableBalance;

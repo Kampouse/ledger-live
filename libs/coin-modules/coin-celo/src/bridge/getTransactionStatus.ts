@@ -14,7 +14,7 @@ import { CeloAllFundsWarning } from "../errors";
 import { getPendingStakingOperationAmounts, getVote } from "../logic";
 import { celoKit } from "../network/sdk";
 import { CeloAccount, Transaction, TransactionStatus } from "../types";
-import { isSameTokenAsFee, convertFeeDecimals } from "./utils";
+import { isSameTokenAsFee, convertNumberDecimals } from "./utils";
 
 const kit = celoKit();
 
@@ -87,7 +87,7 @@ export const getTransactionStatus: AccountBridge<
   }
 
   // Determine if we're paying fees in the same currency we're sending
-  const payingFeesInSameCurrency = isSameTokenAsFee(
+  const sameTokenAsFee = isSameTokenAsFee(
     isTokenTransaction,
     tokenAccount?.token?.contractAddress,
     transaction.feeCurrencyUnwrapped,
@@ -95,14 +95,14 @@ export const getTransactionStatus: AccountBridge<
 
   // Convert fees to token's decimals if needed for totalSpent calculation
   let feesForTotalSpent = estimatedFees;
-  if (payingFeesInSameCurrency && isTokenTransaction && tokenAccount) {
+  if (sameTokenAsFee && isTokenTransaction && tokenAccount) {
     // Both amount and fees need to be in the same decimal scale
     // Fees are in Wei (18 decimals), amount is in token decimals
-    feesForTotalSpent = convertFeeDecimals(estimatedFees, tokenAccount.token.units[0].magnitude);
+    feesForTotalSpent = convertNumberDecimals(estimatedFees, tokenAccount.token.units[0].magnitude);
   }
 
   // Calculate totalSpent - only add fees if paying in the same currency
-  const totalSpent = payingFeesInSameCurrency ? amount.plus(feesForTotalSpent) : amount;
+  const totalSpent = sameTokenAsFee ? amount.plus(feesForTotalSpent) : amount;
 
   if (transaction.mode === "unlock" || transaction.mode === "vote") {
     if (!errors.amount && totalNonVotingLockedBalance && amount.gt(totalNonVotingLockedBalance)) {
@@ -113,20 +113,35 @@ export const getTransactionStatus: AccountBridge<
     if (!errors.amount && revoke?.amount && amount.gt(revoke.amount))
       errors.amount = new NotEnoughBalance();
   } else {
-    if (!errors.amount && payingFeesInSameCurrency && totalSpent.gt(totalSpendableBalance)) {
-      errors.amount = new NotEnoughBalance();
-    } else if (!errors.amount && !payingFeesInSameCurrency && amount.gt(totalSpendableBalance)) {
-      errors.amount = new NotEnoughBalance();
+    // For token transactions, compare against token's spendable balance
+    if (isTokenTransaction && tokenAccount) {
+      if (!errors.amount && sameTokenAsFee && totalSpent.gt(tokenAccount.spendableBalance)) {
+        errors.amount = new NotEnoughBalance();
+      } else if (!errors.amount && !sameTokenAsFee && amount.gt(tokenAccount.spendableBalance)) {
+        errors.amount = new NotEnoughBalance();
+      }
+      // For token transactions paying fees in same token, check token balance covers fees
+      if (!errors.amount && sameTokenAsFee && tokenAccount.spendableBalance.lt(feesForTotalSpent)) {
+        errors.amount = new NotEnoughBalance();
+      }
+    } else {
+      // For CELO transactions, compare against main account's spendable balance
+      if (!errors.amount && sameTokenAsFee && totalSpent.gt(totalSpendableBalance)) {
+        errors.amount = new NotEnoughBalance();
+      } else if (!errors.amount && !sameTokenAsFee && amount.gt(totalSpendableBalance)) {
+        errors.amount = new NotEnoughBalance();
+      }
+      // For CELO transactions, check CELO balance covers fees
+      if (!errors.amount && totalSpendableBalance.lt(estimatedFees)) {
+        errors.amount = new NotEnoughBalance();
+      }
     }
   }
 
-  if (!errors.amount && payingFeesInSameCurrency && totalSpendableBalance.lt(estimatedFees)) {
-    errors.amount = new NotEnoughBalance();
-  }
-
   // Convert fees to the correct decimals for display if using a non-native fee currency
-  const displayFees = transaction.feeCurrencyAccount
-    ? convertFeeDecimals(estimatedFees, transaction.feeCurrencyAccount.token.units[0].magnitude)
+  const feeCurrencyAccount = findSubAccountById(account, transaction.feeCurrencyAccountId ?? "");
+  const formattedEstimatedFees = feeCurrencyAccount
+    ? convertNumberDecimals(estimatedFees, feeCurrencyAccount.token.units[0].magnitude)
     : estimatedFees;
 
   if (transaction.mode === "send") {
@@ -138,9 +153,14 @@ export const getTransactionStatus: AccountBridge<
       });
     }
 
-    const insufficientBalance = payingFeesInSameCurrency
-      ? totalSpent.gt(totalSpendableBalance) || totalSpendableBalance.lt(estimatedFees)
-      : amount.gt(totalSpendableBalance);
+    // For token transactions, compare against token balance; for CELO, compare against CELO balance
+    const balanceToCheck =
+      isTokenTransaction && tokenAccount ? tokenAccount.spendableBalance : totalSpendableBalance;
+    const feesToCheck = sameTokenAsFee && isTokenTransaction ? feesForTotalSpent : estimatedFees;
+
+    const insufficientBalance = sameTokenAsFee
+      ? totalSpent.gt(balanceToCheck) || balanceToCheck.lt(feesToCheck)
+      : amount.gt(balanceToCheck);
     if (!errors.amount && insufficientBalance) {
       errors.amount = new NotEnoughBalance();
     }
@@ -152,10 +172,10 @@ export const getTransactionStatus: AccountBridge<
       return {
         errors,
         warnings,
-        estimatedFees: displayFees,
+        estimatedFees: formattedEstimatedFees,
         amount,
         totalSpent,
-        feeCurrencyAccount: transaction.feeCurrencyAccount,
+        feeCurrencyAccountId: transaction.feeCurrencyAccountId,
       };
     }
   }
@@ -163,10 +183,10 @@ export const getTransactionStatus: AccountBridge<
   return {
     errors,
     warnings,
-    estimatedFees: displayFees,
+    estimatedFees: formattedEstimatedFees,
     amount,
     totalSpent,
-    feeCurrencyAccount: transaction.feeCurrencyAccount,
+    feeCurrencyAccountId: transaction.feeCurrencyAccountId,
   };
 };
 

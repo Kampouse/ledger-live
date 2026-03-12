@@ -5,7 +5,6 @@ import type {
   OperationExtra,
   OperationExtraRaw,
   OperationRaw,
-  TokenAccount,
   TransactionCommon,
   TransactionCommonRaw,
   TransactionStatusCommon,
@@ -66,7 +65,7 @@ export type Transaction = TransactionCommon & {
   feeCurrency?: `0x${string}` | null | undefined;
   // always contract address for fee currency
   feeCurrencyUnwrapped?: `0x${string}` | null | undefined;
-  feeCurrencyAccount?: TokenAccount | null | undefined;
+  feeCurrencyAccountId?: string | null | undefined;
   mode: CeloOperationMode;
   index: number | null | undefined;
   data?: Buffer | null | undefined;
@@ -76,7 +75,7 @@ export type TransactionRaw = TransactionCommonRaw & {
   fees: string | null | undefined;
   feeCurrency?: `0x${string}` | null | undefined;
   feeCurrencyUnwrapped?: `0x${string}` | null | undefined;
-  feeCurrencyAccount?: TokenAccount | null | undefined;
+  feeCurrencyAccountId?: string | null | undefined;
   mode: CeloOperationMode;
   index: number | null | undefined;
 };

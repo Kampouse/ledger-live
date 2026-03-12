@@ -6,7 +6,7 @@ import { CELO_STABLE_TOKENS } from "../constants";
 import { celoKit } from "../network/sdk";
 import { CeloAccount, Transaction } from "../types";
 import getFeesForTransaction from "./getFeesForTransaction";
-import { isSameTokenAsFee, normalizeAndSubtract } from "./utils";
+import { convertNumberDecimals, isSameTokenAsFee, normalizeAndSubtract } from "./utils";
 
 export const prepareTransaction: AccountBridge<
   Transaction,
@@ -40,7 +40,13 @@ export const prepareTransaction: AccountBridge<
         transaction.feeCurrencyUnwrapped,
       );
       amount = shouldSubtractFee
-        ? BigNumber.max(0, normalizeAndSubtract(tokenAccount?.spendableBalance, fees))
+        ? BigNumber.max(
+            0,
+            convertNumberDecimals(
+              normalizeAndSubtract(tokenAccount?.balance, fees),
+              tokenAccount?.token.units[0].magnitude,
+            ),
+          )
         : tokenAccount.balance;
     } else {
       // Native CELO transfer

@@ -130,7 +130,7 @@ const getFeesForTransaction = async ({
       token = await kit.contracts.getErc20(tokenAccount.token.contractAddress);
     }
 
-    const celoTransaction: any = {
+    const celoTransaction = {
       from: account.freshAddress,
       to: transaction.recipient,
       data: token.transfer(transaction.recipient, value.toFixed()).txo.encodeABI(),

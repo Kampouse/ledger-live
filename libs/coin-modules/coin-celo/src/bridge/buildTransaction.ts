@@ -9,7 +9,7 @@ import {
 import { getPendingStakingOperationAmounts, getVote } from "../logic";
 import { celoKit } from "../network/sdk";
 import type { CeloAccount, RevokeTxo, Transaction } from "../types";
-import { valueToHex, isSameTokenAsFee, normalizeAndSubtract } from "./utils";
+import { valueToHex, isSameTokenAsFee, normalizeAndSubtract, convertNumberDecimals } from "./utils";
 
 const buildTransaction = async (account: CeloAccount, transaction: Transaction) => {
   const kit = celoKit();
@@ -116,7 +116,31 @@ const buildTransaction = async (account: CeloAccount, transaction: Transaction) 
       gas: await accounts.createAccount().txo.estimateGas({ from: account.freshAddress }),
     };
   } else if (isTokenTransaction) {
-    value = transaction.useAllAmount ? tokenAccount.balance : transaction.amount;
+    // Calculate value for token transaction with fee consideration
+    if (transaction.useAllAmount) {
+      const shouldSubtractFee = isSameTokenAsFee(
+        true,
+        tokenAccount.token.contractAddress,
+        transaction.feeCurrencyUnwrapped,
+      );
+
+      if (shouldSubtractFee) {
+        // Fee is paid in same token - subtract fee from balance
+        const balanceAfterFee = normalizeAndSubtract(
+          tokenAccount.spendableBalance,
+          transaction.fees,
+        );
+        value = BigNumber.max(
+          0,
+          convertNumberDecimals(balanceAfterFee, tokenAccount.token.units[0].magnitude),
+        );
+      } else {
+        // Fee is paid in different token - can send full balance
+        value = tokenAccount.spendableBalance;
+      }
+    } else {
+      value = transaction.amount;
+    }
 
     let token;
     if (CELO_STABLE_TOKENS.includes(tokenAccount.token.id)) {
@@ -181,27 +205,19 @@ const transactionValue = (account: CeloAccount, transaction: Transaction): BigNu
       const revoke = getVote(account, transaction.recipient, transaction.index);
       if (revoke?.amount) value = revoke.amount;
     } else {
-      // For send operations, check if fee token matches send token
-      const tokenAccount = findSubAccountById(account, transaction.subAccountId || "");
-      const isTokenTransaction = tokenAccount?.type === "TokenAccount";
-      const tokenContractAddress = tokenAccount?.token?.contractAddress;
-
+      // For native CELO send operations, check if fee is paid in CELO
       const shouldSubtractFee = isSameTokenAsFee(
-        isTokenTransaction,
-        tokenContractAddress,
+        false,
+        undefined,
         transaction.feeCurrencyUnwrapped,
       );
 
       if (shouldSubtractFee) {
-        // Fee is paid in same token - subtract fee from balance
-        const balanceAfterFee = isTokenTransaction
-          ? normalizeAndSubtract(tokenAccount?.spendableBalance, transaction.fees)
-          : account.spendableBalance.minus(transaction.fees || 0);
-
-        value = BigNumber.max(0, balanceAfterFee);
+        // Fee is paid in CELO - subtract from balance
+        value = account.spendableBalance.minus(transaction.fees || 0);
       } else {
         // Fee is paid in different token - can send full balance
-        value = isTokenTransaction ? tokenAccount.spendableBalance : account.spendableBalance;
+        value = account.spendableBalance;
       }
     }
   }

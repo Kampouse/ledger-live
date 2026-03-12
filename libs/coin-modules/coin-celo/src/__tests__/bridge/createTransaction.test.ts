@@ -14,7 +14,7 @@ describe("createTransaction", () => {
       index: null,
       feeCurrency: null,
       feeCurrencyUnwrapped: null,
-      feeCurrencyAccount: null,
+      feeCurrencyAccountId: null,
     });
   });
 
@@ -22,6 +22,6 @@ describe("createTransaction", () => {
     const transaction = createTransaction(accountFixture);
     expect(transaction.feeCurrency).toBeNull();
     expect(transaction.feeCurrencyUnwrapped).toBeNull();
-    expect(transaction.feeCurrencyAccount).toBeNull();
+    expect(transaction.feeCurrencyAccountId).toBeNull();
   });
 });
