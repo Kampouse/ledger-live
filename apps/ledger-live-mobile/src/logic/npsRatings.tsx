@@ -128,12 +128,11 @@ const useNpsRatings = () => {
     const minimumDurationSinceAppFirstStart: Duration =
       ratingsFeature?.params?.conditions?.minimum_duration_since_app_first_start;
 
+    const firstStartDate =
+      ratingsDataOfUser.appFirstStartDate && new Date(ratingsDataOfUser.appFirstStartDate);
     if (
-      ratingsDataOfUser.appFirstStartDate &&
-      isBefore(
-        Date.now(),
-        add(ratingsDataOfUser.appFirstStartDate, minimumDurationSinceAppFirstStart),
-      )
+      firstStartDate &&
+      isBefore(Date.now(), add(firstStartDate, minimumDurationSinceAppFirstStart))
     ) {
       return false;
     }
