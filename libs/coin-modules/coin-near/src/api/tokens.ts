@@ -57,8 +57,12 @@ async function getTokenBalance(contract: string, accountId: string): Promise<str
   const account = await near.account(contract);
 
   try {
-    const balance = await account.viewFunction(contract, "ft_balance_of", {
-      account_id: accountId,
+    const balance = await account.viewFunction({
+      contractId: contract,
+      methodName: "ft_balance_of",
+      args: {
+        account_id: accountId,
+      },
     });
 
     return balance.toString();
@@ -168,5 +172,11 @@ export function createTokenAccount(
     operations: [],
     pendingOperations: [],
     balanceHistory: {},
+    balanceHistoryCache: {
+      HOUR: { latestDate: null, balances: [] },
+      DAY: { latestDate: null, balances: [] },
+      WEEK: { latestDate: null, balances: [] },
+    },
+    swapHistory: [],
   };
 }

@@ -10,4 +10,4 @@ export {
   getValidators,
 } from "./node";
 export { getAccountTokens, createTokenAccount } from "./tokens";
-export type { NearBlocksToken } from "./tokens";
+export type { NearToken, NearTokenMetadata } from "./tokens";

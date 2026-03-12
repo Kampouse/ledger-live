@@ -1,5 +1,6 @@
 import { encodeAccountId } from "@ledgerhq/coin-framework/account/accountId";
 import type { GetAccountShape } from "@ledgerhq/coin-framework/bridge/jsHelpers";
+import type { TokenAccount } from "@ledgerhq/types-live";
 import { makeSync, mergeOps } from "@ledgerhq/coin-framework/bridge/jsHelpers";
 import { getAccount, getOperations, getAccountTokens, createTokenAccount } from "./api";
 import { NearAccount } from "./types";
@@ -24,7 +25,7 @@ export const getAccountShape: GetAccountShape<NearAccount> = async info => {
   const operations = mergeOps(oldOperations, newOperations);
 
   // Load NEP-141 tokens from NearBlocks indexer
-  let subAccounts = [];
+  let subAccounts: TokenAccount[] = [];
   try {
     const tokens = await getAccountTokens(address);
     console.log(`Found ${tokens.length} NEP-141 tokens for ${address}`);
